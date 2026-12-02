@@ -1,0 +1,26 @@
+http:
+  port: 8080
+  baseURL: /
+  disableWebDAV: true
+
+server:
+  database:
+    path: /state/finder.sqlite
+  cacheDir: /state/cache
+  sources:
+    - name: Files
+      path: /storage/files
+      config:
+        defaultEnabled: true
+        useLogicalSize: true
+        trashPath: /storage/trash
+
+auth:
+  methods:
+    password:
+      enabled: true
+      adminUsername: admin
+      signup: false
+
+frontend:
+  name: Finder

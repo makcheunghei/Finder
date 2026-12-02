@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="application-name" content="Finder">
+<title>{{ .htmlVars.title }}</title>
+<meta name="description" content="{{ .htmlVars.description }}">
+<meta property="og:title" content="{{ .htmlVars.title }}">
+<meta property="og:description" content="{{ .htmlVars.description }}">
+<meta property="og:image" content="{{ .htmlVars.image }}">
+<meta property="og:url" content="{{ .htmlVars.url }}">
+<link rel="icon" href="{{ .htmlVars.favicon }}">
+<link rel="manifest" href="{{ .htmlVars.manifestURL }}" crossorigin="use-credentials">
+<script id="app-config" type="application/json">{{ .globalVars }}</script>
+<script nonce="{{ .cspNonce }}">
+(() => {
+  const config = JSON.parse(document.getElementById("app-config").textContent);
+  const scopes = config.finderUser?.scopes;
+  const base = new URL(config.baseURL || "/", location.origin);
+  if (!scopes?.length || ![base.pathname, new URL("files/",base).pathname].includes(location.pathname)) return;
+  const params = new URLSearchParams(location.search);
+  const source = scopes.find(s => s.name === params.get("source"))?.name || scopes[0].name;
+  const path = params.get("path") || "/";
+  const url = new URL("api/resources",base);
+  url.search = new URLSearchParams({source,path,skipExtendedAttrs:"true",viewTokens:"false"});
+  const response = fetch(url,{credentials:"same-origin",cache:"no-store",redirect:"error"});
+  response.catch(() => {});
+  window.finderFirstDirectory = {source,path,response};
+})();
+</script>
+<!-- FINDER_STYLES -->
+</head>
+<body>
+<main id="root"></main>
+<noscript>請啟用 JavaScript 以使用 Finder。</noscript>
+<!-- FINDER_SCRIPT -->
+</body>
+</html>

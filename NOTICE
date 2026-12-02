@@ -1,0 +1,29 @@
+Web Finder
+Copyright 2026 Web Finder contributors. Project-authored material is licensed
+under the GNU General Public License, version 3 only (SPDX: GPL-3.0-only).
+The complete license is in LICENSE.
+
+The server derives from FileBrowser Quantum v2.1.0-stable, commit
+487e52ab777ee0bc603e18bc895159638564b473, and the File Browser project.
+Copyright 2018 File Browser contributors.
+Original source: https://github.com/gtsteffaniak/filebrowser/tree/487e52ab777ee0bc603e18bc895159638564b473
+Upstream material remains available under the Apache License, Version 2.0.
+The original license and attribution are in LICENSES/Apache-2.0.txt.
+Web Finder contributors modified the backend and added web and mobile clients,
+server-side file jobs, Trash and restoration, and account and device features.
+The combined covered program is distributed under GPL-3.0-only.
+
+Dependencies and separate works retain their own copyright and license
+notices. See THIRD-PARTY.md. Apple, Finder, macOS, iPhone, iPad and related
+marks belong to their respective owners. This independent project grants
+rights only to the material it is entitled to license.
+
+This project is shared for study. The authors request that it not be used
+for profit. This is a voluntary request. Commercial use and redistribution
+are permitted under GPLv3.
+
+You are responsible for securing the rights needed for third-party material
+you add, upload, host, copy or redistribute, and for your own use of it.
+The software is provided as is, with no warranty, to the extent permitted by
+applicable law. See sections 15 to 17 of the GPL. Mandatory legal rights and
+liabilities continue to apply.

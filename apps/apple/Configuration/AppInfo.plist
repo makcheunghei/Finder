@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>FinderKeychainNamespace</key>
+	<string>$(FINDER_SHARED_GROUP_SUFFIX)</string>
+	<key>FinderSharedKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(FINDER_SHARED_GROUP_SUFFIX)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>使用 Face ID 驗證所選 Finder 帳戶，向伺服器取得新的登入時段。</string>
+	<key>FinderSavedLoginGroup</key>
+	<string>$(AppIdentifierPrefix)$(FINDER_LOGIN_GROUP_SUFFIX)</string>
+</dict>
+</plist>

@@ -1,0 +1,646 @@
+.finder-desktop {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--canvas);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.desktop-workarea {
+  --footer-height: 28px;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.desktop-workarea > .finder-window {
+  isolation: isolate;
+  height: 100%;
+  min-height: 0;
+}
+@media (min-width: 720px) {
+  .desktop-workarea:has(.has-sidebar) {
+    --dock-leading: var(--side-width);
+  }
+}
+.finder-tab-bar {
+  flex: none;
+  display: flex;
+  background: var(--toolbar);
+  border-block: 1px solid var(--border);
+  align-items: center;
+  padding-inline: 5px;
+}
+.finder-tab-bar .finder-tabs {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  height: auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.finder-tab {
+  display: flex;
+  flex: 1 0 84px;
+  min-width: 0;
+  align-items: center;
+  border-radius: 6px;
+  padding-inline: 3px;
+  color: var(--secondary);
+}
+.finder-tab[data-active="true"] {
+  background: var(--pill);
+  color: var(--ink);
+}
+.finder-tab [role="tab"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 5px;
+}
+.finder-tab .tab-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.finder-tab .tab-close {
+  width: 23px;
+  height: 23px;
+}
+.finder-tab-bar[hidden] {
+  display: none;
+}
+.finder-tab .finder-symbol {
+  vertical-align: -2px;
+}
+.tab-close:hover {
+  background: var(--segment);
+}
+.account-menu {
+  flex: none;
+  position: relative;
+}
+.account-avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+}
+.account-avatar span {
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #748fb5, #415776);
+  color: #fff;
+  font-weight: 650;
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px #ffffff35;
+}
+.account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  min-width: 150px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--menu-surface);
+  box-shadow: 0 5px 20px #0003;
+  backdrop-filter: blur(18px);
+}
+.account-dropdown button {
+  display: block;
+  width: 100%;
+  text-align: start;
+  padding: 7px 12px;
+  border-radius: 5px;
+}
+.account-dropdown button:is(:hover, :focus-visible) {
+  background: var(--select);
+  color: white;
+  outline: none;
+}
+.finder-bar:has(.account-dropdown) {
+  z-index: 7;
+}
+.finder-account-sheet {
+  padding: 0;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--elevated);
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  box-shadow: 0 14px 48px #0004;
+}
+.finder-account-sheet::backdrop {
+  background: #0004;
+}
+.finder-account-sheet > div {
+  padding: 14px 18px;
+}
+.finder-account-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.finder-account-sheet header h2 {
+  font-size: 17px;
+}
+.finder-account-sheet header button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.dock-anchor {
+  position: absolute;
+  z-index: 11;
+  bottom: calc(var(--footer-height) + 8px);
+  inset-inline: calc(var(--dock-leading, 0px) + 8px) 8px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.finder-dock {
+  --dock-height: 50px;
+  --dock-inset: 3px;
+  --dock-control: calc(var(--dock-height) - 2 * var(--dock-inset));
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  width: max-content;
+  max-width: min(620px, 100%);
+  min-width: 0;
+  height: var(--dock-height);
+  padding: var(--dock-inset);
+  gap: 4px;
+  border-radius: calc(var(--dock-height) / 2);
+  background:
+    linear-gradient(165deg, #ffffff12, transparent 60%),
+    color-mix(in srgb, var(--canvas) 78%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 #ffffff38,
+    inset 0 0 0 1px #ffffff18,
+    0 2px 7px #0003;
+}
+.dock-strip {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  border-start-start-radius: calc(var(--dock-control) / 2);
+  border-end-start-radius: calc(var(--dock-control) / 2);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.dock-strip::-webkit-scrollbar {
+  display: none;
+}
+.dock-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dock-actions::before {
+  content: "";
+  height: 24px;
+  width: 1px;
+  background: var(--border);
+}
+.dock-actions button {
+  display: grid;
+  place-items: center;
+  width: var(--dock-control);
+  height: var(--dock-control);
+  border-radius: 50%;
+  font-size: 19px;
+}
+.dock-actions button:hover:enabled {
+  background: var(--pill);
+}
+.finder-dock button:focus-visible {
+  outline-offset: -3px;
+}
+.finder-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  border-top: 1px solid var(--border);
+  padding: 0 10px;
+  background: var(--canvas);
+}
+.finder-footer :is(.finder-status, .finder-path) {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  white-space: nowrap;
+}
+.finder-status {
+  margin-inline-start: auto;
+}
+.finder-path {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.finder-window
+  :is(
+    .finder-list,
+    .finder-icons,
+    .finder-column,
+    .column-preview,
+    .file-inspector
+  ) {
+  padding-bottom: 66px;
+  scroll-padding-bottom: 66px;
+}
+.finder-gallery {
+  padding-bottom: 66px;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .finder-dock {
+    background: var(--elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.dock-tile {
+  flex: none;
+  position: relative;
+}
+.dock-tile > button:first-child {
+  width: 64px;
+  height: var(--dock-control);
+  padding: 2px 3px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border-radius: calc(var(--dock-control) / 2);
+  color: var(--ink);
+}
+.dock-tile > button:first-child:where(:hover, :focus-visible) {
+  background: var(--segment);
+}
+.dock-tile > button[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 600;
+}
+@media (prefers-contrast: more) {
+  .finder-dock {
+    outline: 1px solid var(--secondary);
+    outline-offset: -1px;
+  }
+  .dock-tile > button[aria-current="true"] {
+    background: var(--select);
+    color: white;
+    outline-color: white;
+  }
+}
+@media (forced-colors: active) {
+  .finder-dock {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .dock-tile > button[aria-current="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: HighlightText;
+  }
+}
+.dock-caption {
+  display: block;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 12px;
+}
+.dock-miniature {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  border-radius: 4px;
+  background: var(--canvas);
+  box-shadow:
+    inset 0 3px var(--toolbar),
+    0 0 0 0.7px var(--border),
+    0 2px 4px #0002;
+  display: grid;
+  place-items: center;
+}
+.dock-folder-icon {
+  width: 32px;
+  height: 26px;
+  object-fit: contain;
+}
+.dock-folder > * {
+  pointer-events: none;
+}
+.dock-folder[data-file-hover] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.dock-folder[data-file-hover="drop"] {
+  background: var(--pill);
+}
+.dock-miniature canvas {
+  width: 48px;
+  height: 26px;
+}
+.dock-divider {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 5px;
+}
+.dock-close {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  opacity: 0;
+}
+.dock-tile:is(:hover, :focus-within) .dock-close {
+  opacity: 1;
+}
+.desktop-workarea > .document-window {
+  --doc-w: min(840px, 88%);
+  --doc-space: calc(100% - var(--footer-height) - 66px);
+  --doc-h: min(800px, calc(var(--doc-space) * 0.86));
+  display: flex;
+  position: absolute;
+  z-index: 9;
+  width: var(--doc-w);
+  height: var(--doc-h);
+  left: clamp(
+    0px,
+    var(--doc-x, calc((100% - var(--doc-w)) / 2)),
+    calc(100% - var(--doc-w))
+  );
+  top: clamp(
+    0px,
+    var(--doc-y, calc((var(--doc-space) - var(--doc-h)) / 2)),
+    calc(var(--doc-space) - var(--doc-h))
+  );
+}
+.document-window[data-minimized="true"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.document-window > header {
+  cursor: grab;
+}
+.document-window > header:active {
+  cursor: grabbing;
+}
+.document-window > header {
+  min-height: 44px;
+  padding-inline: 6px;
+  background: var(--toolbar);
+}
+.document-window > header button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.finder-desktop:not([data-device="desktop"])
+  :is(
+    .account-avatar,
+    .tab-close,
+    .finder-tab [role="tab"],
+    .account-dropdown button,
+    .document-window > header :is(button, a)
+  ) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.finder-desktop:not([data-device="desktop"]) .dock-close {
+  display: none;
+}
+.finder-desktop:not([data-device="desktop"]) .document-window header {
+  height: 48px;
+  gap: 3px;
+}
+
+.finder-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  flex: none;
+  padding-inline: 12px;
+  font-size: 17px;
+}
+.sidebar-items .side-row {
+  min-height: 35px;
+}
+.finder-main {
+  container-type: inline-size;
+}
+.finder-main .finder-bar {
+  height: 60px;
+  padding-inline: 10px;
+  gap: 8px;
+}
+.finder-bar > .compact-sidebar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+}
+.finder-bar > .navigation-cluster > span,
+.finder-bar > .transfers-cluster > span {
+  display: none;
+}
+.navigation-cluster .tool-capsule,
+.view-cluster .tool-capsule {
+  background: var(--pill);
+}
+.finder-bar .tool-cluster {
+  flex: none;
+}
+.finder-bar .tool-capsule button {
+  width: 34px;
+  min-width: 32px;
+}
+.finder-bar h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.compact-view-picker {
+  display: none;
+}
+.finder-footer .finder-path {
+  flex: 1;
+}
+.finder-footer .finder-status {
+  flex: none;
+}
+.finder-search-row {
+  flex: none;
+  width: auto;
+  max-width: none;
+  min-height: 38px;
+  margin: 4px 10px;
+}
+@container (max-width: 789px) {
+  .finder-bar .share-cluster,
+  .finder-bar .tag-cluster {
+    display: none;
+  }
+}
+@container (max-width: 719px) {
+  .finder-bar .view-cluster {
+    display: none;
+  }
+  .compact-view-picker {
+    display: grid;
+    place-items: center;
+    position: relative;
+    min-width: 40px;
+    height: 44px;
+    font-size: 10px;
+  }
+  .compact-view-picker select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .compact-view-picker:focus-within {
+    outline: 2px solid var(--accent);
+    border-radius: 8px;
+  }
+  .finder-bar .group-cluster {
+    display: flex;
+  }
+}
+@media (min-width: 720px) {
+  .finder-bar > .navigation-cluster {
+    display: flex;
+  }
+}
+@media (max-width: 719px) {
+  .finder-window.has-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .finder-window .finder-sidebar {
+    position: absolute;
+    z-index: 14;
+    inset: 0 auto 0 0;
+    width: min(260px, 80vw);
+  }
+  .finder-window .sidebar-overlay {
+    display: block;
+    position: absolute;
+    z-index: 13;
+    inset: 0 0 0 min(260px, 80vw);
+    background: #0004;
+  }
+  .finder-window .sidebar-splitter {
+    display: none;
+  }
+  .desktop-workarea:has(.sidebar-overlay) .dock-anchor {
+    visibility: hidden;
+  }
+}
+@container (max-width: 510px) {
+  .finder-main .finder-bar {
+    height: 50px;
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .finder-bar .tool-cluster > span,
+  .compact-view-picker > span:not(.finder-symbol) {
+    display: none;
+  }
+  .finder-bar > .navigation-cluster {
+    display: none;
+  }
+  .finder-bar > .navigation-cluster:has(button:enabled) {
+    display: flex;
+  }
+  .finder-bar > .navigation-cluster .tool-capsule button:disabled {
+    display: none;
+  }
+  .finder-bar .group-cluster {
+    display: none;
+  }
+  .finder-bar .tool-capsule button,
+  .finder-bar .compact-sidebar,
+  .compact-view-picker {
+    min-width: 32px;
+    width: 32px;
+  }
+  .finder-bar .toolbar-space {
+    display: none;
+  }
+  .finder-bar h1 {
+    flex: 1;
+  }
+  .finder-footer {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .desktop-workarea > .document-window {
+    --doc-w: calc(100% - 16px);
+  }
+}
+.document-background {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgb(0 0 0 / 16%);
+  padding: 0;
+  cursor: default;
+}
+
+.finder-account-sheet section[aria-label="帳戶"] {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px;
+}
+.finder-account-sheet section[aria-label="帳戶"] button {
+  text-align: start;
+  background: var(--pill);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  min-height: 40px;
+}
+.finder-account-sheet section[aria-label="帳戶"] p {
+  overflow-wrap: anywhere;
+}
+.document-window > header a {
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Preserve panning and pinch zoom while letting Finder recognize taps on files. */
+.finder-window [data-finder-item],
+.finder-window .gallery-stage {
+  touch-action: manipulation;
+}

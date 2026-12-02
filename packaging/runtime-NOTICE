@@ -1,0 +1,11 @@
+The runtime uses the official Alpine Linux 3.23 container image. Alpine packages
+retain their upstream licenses. The installed database at /lib/apk/db/installed
+identifies each package, version, source origin and license. The CA trust store
+is provided by the Alpine ca-certificates-bundle package.
+
+Alpine package build scripts: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.23-stable/main
+Alpine sources: https://distfiles.alpinelinux.org/distfiles/v3.23/
+Web Finder release source and accompanying downloads: https://github.com/makcheunghei/Finder/releases/tag/v0.8.1
+
+Application build inputs: /usr/src/web-finder/build-source.tar.gz
+Project and dependency notices: /usr/share/licenses/web-finder/

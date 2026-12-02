@@ -1,0 +1,39 @@
+.finder-avatar-portrait {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.finder-avatar-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.finder-avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.finder-avatar-editor .finder-avatar-portrait {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  background: linear-gradient(145deg, #748fb5, #415776);
+  color: white;
+  font-size: 26px;
+  font-weight: 650;
+}
+.finder-avatar-details {
+  min-width: 0;
+}
+.finder-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.finder-avatar-status:not(:empty) {
+  margin-top: 6px;
+  font-size: 13px;
+}

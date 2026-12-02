@@ -1,0 +1,64 @@
+.file-drag-preview {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: min(248px, 90vw);
+  height: 40px;
+  padding: 3px 10px 3px 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--elevated);
+  font:
+    500 13px/1.2 -apple-system,
+    system-ui,
+    sans-serif;
+}
+.file-drag-preview canvas,
+.file-drag-preview > svg {
+  flex: none;
+}
+.file-drag-preview canvas {
+  width: 32px;
+  height: 32px;
+  display: none;
+}
+.file-drag-preview[data-art="bitmap"] canvas {
+  display: block;
+}
+.file-drag-preview[data-art="bitmap"] > svg {
+  display: none;
+}
+.file-drag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-drag-count {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 1em;
+  color: white;
+  background: var(--select);
+  font-variant-numeric: tabular-nums;
+}
+.document-window > header {
+  touch-action: none;
+}
+[data-drag-handle] {
+  touch-action: none;
+}
+.list-name > [data-drag-handle],
+.finder-column [data-drag-handle] {
+  display: inline-flex;
+  flex: none;
+}

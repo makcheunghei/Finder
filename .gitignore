@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.build/
+node_modules/
+.vite/
+/backend/internal/web/dist/
+/backend/filebrowser
+/backend/test-database
+/apps/apple/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.ipa
+*.mobileprovision
+*.p12

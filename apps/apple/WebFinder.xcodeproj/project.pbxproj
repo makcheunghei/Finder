@@ -1,0 +1,923 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0B346F282CED5BAEFCD77E0E /* FinderShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B84E3411676FDDF742E738B0 /* FinderShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		104681390E7524C9793D33A4 /* SessionExpiry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40666E866E12128710E2C6A0 /* SessionExpiry.swift */; };
+		1162D5DD8E4E623D019AB381 /* PadKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD62E60106AC27C2C661D2B /* PadKeyboard.swift */; };
+		162CDA58D1C9DBCDA23B658A /* SessionExpiry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40666E866E12128710E2C6A0 /* SessionExpiry.swift */; };
+		23C43A1D5DD55FF85D9275A6 /* FinderDesktop.swift in Sources */ = {isa = PBXBuildFile; fileRef = B424D584AA42DFBA9340F87C /* FinderDesktop.swift */; };
+		252241B94C7D5F308C75DA8F /* PadMarquee.swift in Sources */ = {isa = PBXBuildFile; fileRef = 657779825D776865E195189E /* PadMarquee.swift */; };
+		265FF853753D39358925403E /* FinderUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFEE5DC33B899AE2B7356E5F /* FinderUpload.swift */; };
+		27825445E2DDF2837746426A /* NativeAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C829173E2578DDCB55F645CA /* NativeAvatar.swift */; };
+		2C5293C4277A9CEEA22E4D0F /* PadDragTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA15AE6EFAC01A5C4E16265 /* PadDragTests.swift */; };
+		2E192455D0629AFF576623AF /* FinderLoginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FECFBCC341A858AE84D3403 /* FinderLoginTests.swift */; };
+		3308247A3AB8E112FCCC9064 /* FinderEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B961FDA070EBF66276E78F8 /* FinderEditor.swift */; };
+		35DCA972FDF1D7F75711EEE2 /* NativeAccountsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2AD57AA07CBDB8A344511C /* NativeAccountsView.swift */; };
+		3EA3B00B84EB3FAD71B78B12 /* FinderServiceTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6724809E0AE568CD64D7AFFD /* FinderServiceTypes.swift */; };
+		3FCF358B7D2AA54A7A8C575A /* FinderFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 266F224DBA148AA1683DF5F4 /* FinderFlowTests.swift */; };
+		3FEA611392918D2D730F5771 /* FinderDesignTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC4C27833292AA47A8F0EAE /* FinderDesignTests.swift */; };
+		4C58A43CA4DA0ED8F4B863A9 /* WebFinderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326D427AFDED7DFC20A103C3 /* WebFinderApp.swift */; };
+		527F2B0029BC47D186086729 /* NativeBiometrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CEA2AB33C554154FCF02C7B /* NativeBiometrics.swift */; };
+		551C759CA0B9DCF2E9569BEF /* SessionExpiry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40666E866E12128710E2C6A0 /* SessionExpiry.swift */; };
+		569256E1A6FB91DCDFDCC009 /* NativeAccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102854CB596DA6A40CFE731A /* NativeAccountsTests.swift */; };
+		5A1BE1BE50F208794633565A /* FinderFileProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74102AD346BA27DA993CC128 /* FinderFileProvider.swift */; };
+		6E360BC73A9291B76BF74448 /* FinderTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED6332620F59EF73EC9D75B /* FinderTrash.swift */; };
+		75068C3FEB860E27066CFF3B /* ProviderIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A44DD67296A17FCACA9BF602 /* ProviderIndex.swift */; };
+		75FCAB8BE205A39C60A427E2 /* FinderHomes.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADF7D0E3204725D26BEC36E0 /* FinderHomes.swift */; };
+		75FEB30BA3870470C746BC72 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 455AD111A5402F58E3EDF310 /* Assets.xcassets */; };
+		770D0D27240895CF9F6DC9C4 /* SystemFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A297F2EBD21680F9852982BF /* SystemFiles.swift */; };
+		7B5FCFE0C6BC1BCBA6936D54 /* FinderUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFEE5DC33B899AE2B7356E5F /* FinderUpload.swift */; };
+		8B4DE5BEA881BC81E937207E /* FinderBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85A8B7138E6CE5BD22D9BD17 /* FinderBrowser.swift */; };
+		9A75DDABD7A2439CB5C301EB /* FinderUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFEE5DC33B899AE2B7356E5F /* FinderUpload.swift */; };
+		9B284C1FCE5A9C431BF30CF4 /* FinderShareController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C2B7834C553990E2A688D20 /* FinderShareController.swift */; };
+		9D29695197B8674CAB7FED75 /* FinderCopyProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14652F1ED9C575F85918630B /* FinderCopyProgress.swift */; };
+		9D78513B6954A9A3989A9A1D /* FinderInspection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F9B962F962007778770242 /* FinderInspection.swift */; };
+		A6195D7F3F031AC09A3D8620 /* FinderDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39508DF6D46AAFFBB0B199F /* FinderDesktopTests.swift */; };
+		AC5871E7DCCC5A0007641F51 /* FinderClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA2548B06250EA0E47CFEC7 /* FinderClient.swift */; };
+		ACF79C1B3A4ABCC570379187 /* NativeSessionMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 973FF126F4AF0BCC7F497968 /* NativeSessionMonitor.swift */; };
+		BA6806344918DF16240F32BD /* FinderPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5324780739E8EA9B658FCE7D /* FinderPreview.swift */; };
+		C24EAB0AA4C44120CA55CA9D /* FinderServiceTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6724809E0AE568CD64D7AFFD /* FinderServiceTypes.swift */; };
+		C461CB25FB6D1FA5633BC535 /* FinderFiles.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 80CCB1BD56BDCAE5EAE527E9 /* FinderFiles.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C474BAE964AAD46C30B95FAE /* ProviderEdits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E5C4E802D2D925C86B5E647 /* ProviderEdits.swift */; };
+		C713C4691743A35D7F4716E8 /* RememberedLogins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077E0440C34E5536F55C61EE /* RememberedLogins.swift */; };
+		CC970A1B16DCC1759A0205D4 /* NativeAvatarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD02817A7ED941BF23F85EE8 /* NativeAvatarTests.swift */; };
+		CFC74F11A4E1308801CAED0B /* FinderServiceTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6724809E0AE568CD64D7AFFD /* FinderServiceTypes.swift */; };
+		D78F16AA07EF5AB1C6300E28 /* FinderWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FA67F6881245276DFCF3C2C /* FinderWorkspace.swift */; };
+		E86E3092045C3B9089F42560 /* NativeAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B53E494506168F00B079F75 /* NativeAccount.swift */; };
+		ED14C128911AA26FE8B07A6A /* FinderJobUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE921B0B7AA001672BD3FB2 /* FinderJobUpload.swift */; };
+		EFA81FFFFC45CEA0F88F21E7 /* NativeAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6205D16FD658F097A7C83EFD /* NativeAccess.swift */; };
+		F3FF2A0DB614C6BA5257CEC2 /* NativeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94823D100F9C2CF174DED7B /* NativeSettingsView.swift */; };
+		F82C95B71B8B249F613E55FE /* SystemFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A297F2EBD21680F9852982BF /* SystemFiles.swift */; };
+		F8EBCF37EC1A7318686CC316 /* SystemFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A297F2EBD21680F9852982BF /* SystemFiles.swift */; };
+		FC9D308E3B4A2A5323D13B95 /* FinderItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE52F3F9D468F956D7FBBB5 /* FinderItems.swift */; };
+		FCC042BB2B48413D578CFC31 /* FinderAdminSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFA980EDE3986761FD5D3E3F /* FinderAdminSettingsTests.swift */; };
+		FDC67EE5CEB7A799DA89EE84 /* FinderLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8F47BFFD20AB3B381DA546 /* FinderLocation.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		31416698CC3FF881CE8D3CDA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E54EE5D813E46A4E3657FC6A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 15276E9F49FADB9CCAC7BB74;
+			remoteInfo = WebFinder;
+		};
+		97E0596A9FBB7913C405B9E0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E54EE5D813E46A4E3657FC6A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EBBA3FDC7801CAFE3101AD68;
+			remoteInfo = FinderFiles;
+		};
+		A6BA8FE931B9CD2C75B12492 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E54EE5D813E46A4E3657FC6A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 54938497B39544DB01699AFB;
+			remoteInfo = FinderShare;
+		};
+		FF5A5FD716D823AA6FA1E923 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E54EE5D813E46A4E3657FC6A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 15276E9F49FADB9CCAC7BB74;
+			remoteInfo = WebFinder;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AE1EDC6EE0E76680BF7E04B6 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C461CB25FB6D1FA5633BC535 /* FinderFiles.appex in Embed Foundation Extensions */,
+				0B346F282CED5BAEFCD77E0E /* FinderShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		06C0AB5028CEC94410D4BDAE /* WebFinder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WebFinder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		077E0440C34E5536F55C61EE /* RememberedLogins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RememberedLogins.swift; sourceTree = "<group>"; };
+		0BE921B0B7AA001672BD3FB2 /* FinderJobUpload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderJobUpload.swift; sourceTree = "<group>"; };
+		0CE52F3F9D468F956D7FBBB5 /* FinderItems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderItems.swift; sourceTree = "<group>"; };
+		0FECFBCC341A858AE84D3403 /* FinderLoginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderLoginTests.swift; sourceTree = "<group>"; };
+		102854CB596DA6A40CFE731A /* NativeAccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAccountsTests.swift; sourceTree = "<group>"; };
+		14652F1ED9C575F85918630B /* FinderCopyProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderCopyProgress.swift; sourceTree = "<group>"; };
+		266F224DBA148AA1683DF5F4 /* FinderFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderFlowTests.swift; sourceTree = "<group>"; };
+		2B53E494506168F00B079F75 /* NativeAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAccount.swift; sourceTree = "<group>"; };
+		326D427AFDED7DFC20A103C3 /* WebFinderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebFinderApp.swift; sourceTree = "<group>"; };
+		34C0BD8DF1B8A63EAB8A18EF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3E5C4E802D2D925C86B5E647 /* ProviderEdits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderEdits.swift; sourceTree = "<group>"; };
+		40666E866E12128710E2C6A0 /* SessionExpiry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionExpiry.swift; sourceTree = "<group>"; };
+		455AD111A5402F58E3EDF310 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4B961FDA070EBF66276E78F8 /* FinderEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderEditor.swift; sourceTree = "<group>"; };
+		4ED6332620F59EF73EC9D75B /* FinderTrash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderTrash.swift; sourceTree = "<group>"; };
+		5324780739E8EA9B658FCE7D /* FinderPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderPreview.swift; sourceTree = "<group>"; };
+		55C549583B6BE89D6E4A29A2 /* WebFinderUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WebFinderUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6205D16FD658F097A7C83EFD /* NativeAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAccess.swift; sourceTree = "<group>"; };
+		657779825D776865E195189E /* PadMarquee.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadMarquee.swift; sourceTree = "<group>"; };
+		6724809E0AE568CD64D7AFFD /* FinderServiceTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderServiceTypes.swift; sourceTree = "<group>"; };
+		6A2AD57AA07CBDB8A344511C /* NativeAccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAccountsView.swift; sourceTree = "<group>"; };
+		6CEA2AB33C554154FCF02C7B /* NativeBiometrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBiometrics.swift; sourceTree = "<group>"; };
+		74102AD346BA27DA993CC128 /* FinderFileProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderFileProvider.swift; sourceTree = "<group>"; };
+		80CCB1BD56BDCAE5EAE527E9 /* FinderFiles.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FinderFiles.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		85A8B7138E6CE5BD22D9BD17 /* FinderBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderBrowser.swift; sourceTree = "<group>"; };
+		973FF126F4AF0BCC7F497968 /* NativeSessionMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSessionMonitor.swift; sourceTree = "<group>"; };
+		97AC6D1337D9ECCA1E1FCE3E /* WebFinderTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WebFinderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9C2B7834C553990E2A688D20 /* FinderShareController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderShareController.swift; sourceTree = "<group>"; };
+		9DC4C27833292AA47A8F0EAE /* FinderDesignTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderDesignTests.swift; sourceTree = "<group>"; };
+		9FA67F6881245276DFCF3C2C /* FinderWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderWorkspace.swift; sourceTree = "<group>"; };
+		A297F2EBD21680F9852982BF /* SystemFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemFiles.swift; sourceTree = "<group>"; };
+		A44DD67296A17FCACA9BF602 /* ProviderIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderIndex.swift; sourceTree = "<group>"; };
+		A9AD8639779CD7C1D630A19F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		AD02817A7ED941BF23F85EE8 /* NativeAvatarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAvatarTests.swift; sourceTree = "<group>"; };
+		ADF7D0E3204725D26BEC36E0 /* FinderHomes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderHomes.swift; sourceTree = "<group>"; };
+		AFEE5DC33B899AE2B7356E5F /* FinderUpload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderUpload.swift; sourceTree = "<group>"; };
+		B424D584AA42DFBA9340F87C /* FinderDesktop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderDesktop.swift; sourceTree = "<group>"; };
+		B84E3411676FDDF742E738B0 /* FinderShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FinderShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BCD62E60106AC27C2C661D2B /* PadKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKeyboard.swift; sourceTree = "<group>"; };
+		C39508DF6D46AAFFBB0B199F /* FinderDesktopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderDesktopTests.swift; sourceTree = "<group>"; };
+		C829173E2578DDCB55F645CA /* NativeAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAvatar.swift; sourceTree = "<group>"; };
+		DAA15AE6EFAC01A5C4E16265 /* PadDragTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadDragTests.swift; sourceTree = "<group>"; };
+		DFA980EDE3986761FD5D3E3F /* FinderAdminSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderAdminSettingsTests.swift; sourceTree = "<group>"; };
+		E94823D100F9C2CF174DED7B /* NativeSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSettingsView.swift; sourceTree = "<group>"; };
+		EEA2548B06250EA0E47CFEC7 /* FinderClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderClient.swift; sourceTree = "<group>"; };
+		F5F9B962F962007778770242 /* FinderInspection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderInspection.swift; sourceTree = "<group>"; };
+		FA8F47BFFD20AB3B381DA546 /* FinderLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderLocation.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		12D94B0B718EB117578FF330 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				DAA15AE6EFAC01A5C4E16265 /* PadDragTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		28E988B010BF056F43A7D938 /* ShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				9C2B7834C553990E2A688D20 /* FinderShareController.swift */,
+				A9AD8639779CD7C1D630A19F /* Info.plist */,
+			);
+			path = ShareExtension;
+			sourceTree = "<group>";
+		};
+		33F3C15A3D23EC86F3424EF8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				80CCB1BD56BDCAE5EAE527E9 /* FinderFiles.appex */,
+				B84E3411676FDDF742E738B0 /* FinderShare.appex */,
+				06C0AB5028CEC94410D4BDAE /* WebFinder.app */,
+				97AC6D1337D9ECCA1E1FCE3E /* WebFinderTests.xctest */,
+				55C549583B6BE89D6E4A29A2 /* WebFinderUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4178A71D974A8FF3654E6CAE /* FileProvider */ = {
+			isa = PBXGroup;
+			children = (
+				74102AD346BA27DA993CC128 /* FinderFileProvider.swift */,
+				34C0BD8DF1B8A63EAB8A18EF /* Info.plist */,
+				3E5C4E802D2D925C86B5E647 /* ProviderEdits.swift */,
+				A44DD67296A17FCACA9BF602 /* ProviderIndex.swift */,
+			);
+			path = FileProvider;
+			sourceTree = "<group>";
+		};
+		542A077B40CA61843590BCA4 = {
+			isa = PBXGroup;
+			children = (
+				4178A71D974A8FF3654E6CAE /* FileProvider */,
+				8419560177FA7F58937508B0 /* FinderApp */,
+				6B79C35AB67A6067DC4568D0 /* Shared */,
+				28E988B010BF056F43A7D938 /* ShareExtension */,
+				12D94B0B718EB117578FF330 /* Tests */,
+				EC5973F29E79B7FF817D40E5 /* UITests */,
+				33F3C15A3D23EC86F3424EF8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		6B79C35AB67A6067DC4568D0 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				6724809E0AE568CD64D7AFFD /* FinderServiceTypes.swift */,
+				AFEE5DC33B899AE2B7356E5F /* FinderUpload.swift */,
+				40666E866E12128710E2C6A0 /* SessionExpiry.swift */,
+				A297F2EBD21680F9852982BF /* SystemFiles.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		8419560177FA7F58937508B0 /* FinderApp */ = {
+			isa = PBXGroup;
+			children = (
+				455AD111A5402F58E3EDF310 /* Assets.xcassets */,
+				85A8B7138E6CE5BD22D9BD17 /* FinderBrowser.swift */,
+				EEA2548B06250EA0E47CFEC7 /* FinderClient.swift */,
+				14652F1ED9C575F85918630B /* FinderCopyProgress.swift */,
+				B424D584AA42DFBA9340F87C /* FinderDesktop.swift */,
+				4B961FDA070EBF66276E78F8 /* FinderEditor.swift */,
+				ADF7D0E3204725D26BEC36E0 /* FinderHomes.swift */,
+				F5F9B962F962007778770242 /* FinderInspection.swift */,
+				0CE52F3F9D468F956D7FBBB5 /* FinderItems.swift */,
+				0BE921B0B7AA001672BD3FB2 /* FinderJobUpload.swift */,
+				FA8F47BFFD20AB3B381DA546 /* FinderLocation.swift */,
+				5324780739E8EA9B658FCE7D /* FinderPreview.swift */,
+				4ED6332620F59EF73EC9D75B /* FinderTrash.swift */,
+				9FA67F6881245276DFCF3C2C /* FinderWorkspace.swift */,
+				6205D16FD658F097A7C83EFD /* NativeAccess.swift */,
+				2B53E494506168F00B079F75 /* NativeAccount.swift */,
+				6A2AD57AA07CBDB8A344511C /* NativeAccountsView.swift */,
+				C829173E2578DDCB55F645CA /* NativeAvatar.swift */,
+				6CEA2AB33C554154FCF02C7B /* NativeBiometrics.swift */,
+				973FF126F4AF0BCC7F497968 /* NativeSessionMonitor.swift */,
+				E94823D100F9C2CF174DED7B /* NativeSettingsView.swift */,
+				BCD62E60106AC27C2C661D2B /* PadKeyboard.swift */,
+				657779825D776865E195189E /* PadMarquee.swift */,
+				077E0440C34E5536F55C61EE /* RememberedLogins.swift */,
+				326D427AFDED7DFC20A103C3 /* WebFinderApp.swift */,
+			);
+			path = FinderApp;
+			sourceTree = "<group>";
+		};
+		EC5973F29E79B7FF817D40E5 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				DFA980EDE3986761FD5D3E3F /* FinderAdminSettingsTests.swift */,
+				9DC4C27833292AA47A8F0EAE /* FinderDesignTests.swift */,
+				C39508DF6D46AAFFBB0B199F /* FinderDesktopTests.swift */,
+				266F224DBA148AA1683DF5F4 /* FinderFlowTests.swift */,
+				0FECFBCC341A858AE84D3403 /* FinderLoginTests.swift */,
+				102854CB596DA6A40CFE731A /* NativeAccountsTests.swift */,
+				AD02817A7ED941BF23F85EE8 /* NativeAvatarTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		15276E9F49FADB9CCAC7BB74 /* WebFinder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A630C5136E2F5F5BC6615A76 /* Build configuration list for PBXNativeTarget "WebFinder" */;
+			buildPhases = (
+				4C98987908BBE3E0ADCB6623 /* Sources */,
+				FB35CD60584E0920F6B12021 /* Resources */,
+				AE1EDC6EE0E76680BF7E04B6 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				893D9B208973F7F5EA178A6C /* PBXTargetDependency */,
+				D7CC22B9984792D46E6A47B6 /* PBXTargetDependency */,
+			);
+			name = WebFinder;
+			packageProductDependencies = (
+			);
+			productName = WebFinder;
+			productReference = 06C0AB5028CEC94410D4BDAE /* WebFinder.app */;
+			productType = "com.apple.product-type.application";
+		};
+		54938497B39544DB01699AFB /* FinderShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EC0E010607DC07056127C161 /* Build configuration list for PBXNativeTarget "FinderShare" */;
+			buildPhases = (
+				80184113E05D3A64B9BE55EB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FinderShare;
+			packageProductDependencies = (
+			);
+			productName = FinderShare;
+			productReference = B84E3411676FDDF742E738B0 /* FinderShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		673F0A115BB4583ADA5700FD /* WebFinderTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B065C026A3D81AC1AD43B7 /* Build configuration list for PBXNativeTarget "WebFinderTests" */;
+			buildPhases = (
+				4E62B295A1CFDFDA069B5970 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				60760C336A60441CEE08533E /* PBXTargetDependency */,
+			);
+			name = WebFinderTests;
+			packageProductDependencies = (
+			);
+			productName = WebFinderTests;
+			productReference = 97AC6D1337D9ECCA1E1FCE3E /* WebFinderTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7345F54DFA46B442D329896E /* WebFinderUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B5545EFDA9D2EF15110497CC /* Build configuration list for PBXNativeTarget "WebFinderUITests" */;
+			buildPhases = (
+				38F7CA3639E002DB2AB5CA39 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				761B7DB82C31347BCDEF7E54 /* PBXTargetDependency */,
+			);
+			name = WebFinderUITests;
+			packageProductDependencies = (
+			);
+			productName = WebFinderUITests;
+			productReference = 55C549583B6BE89D6E4A29A2 /* WebFinderUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		EBBA3FDC7801CAFE3101AD68 /* FinderFiles */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 63449FB22AB09A6A44899196 /* Build configuration list for PBXNativeTarget "FinderFiles" */;
+			buildPhases = (
+				9052492ACB473DBD81625E14 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FinderFiles;
+			packageProductDependencies = (
+			);
+			productName = FinderFiles;
+			productReference = 80CCB1BD56BDCAE5EAE527E9 /* FinderFiles.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E54EE5D813E46A4E3657FC6A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					15276E9F49FADB9CCAC7BB74 = {
+						ProvisioningStyle = Automatic;
+					};
+					7345F54DFA46B442D329896E = {
+						TestTargetID = 15276E9F49FADB9CCAC7BB74;
+					};
+				};
+			};
+			buildConfigurationList = B569A1B9F8FFD123EEF492FC /* Build configuration list for PBXProject "WebFinder" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 542A077B40CA61843590BCA4;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 33F3C15A3D23EC86F3424EF8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				15276E9F49FADB9CCAC7BB74 /* WebFinder */,
+				EBBA3FDC7801CAFE3101AD68 /* FinderFiles */,
+				54938497B39544DB01699AFB /* FinderShare */,
+				673F0A115BB4583ADA5700FD /* WebFinderTests */,
+				7345F54DFA46B442D329896E /* WebFinderUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FB35CD60584E0920F6B12021 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				75FEB30BA3870470C746BC72 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		38F7CA3639E002DB2AB5CA39 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FCC042BB2B48413D578CFC31 /* FinderAdminSettingsTests.swift in Sources */,
+				3FEA611392918D2D730F5771 /* FinderDesignTests.swift in Sources */,
+				A6195D7F3F031AC09A3D8620 /* FinderDesktopTests.swift in Sources */,
+				3FCF358B7D2AA54A7A8C575A /* FinderFlowTests.swift in Sources */,
+				2E192455D0629AFF576623AF /* FinderLoginTests.swift in Sources */,
+				569256E1A6FB91DCDFDCC009 /* NativeAccountsTests.swift in Sources */,
+				CC970A1B16DCC1759A0205D4 /* NativeAvatarTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C98987908BBE3E0ADCB6623 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B4DE5BEA881BC81E937207E /* FinderBrowser.swift in Sources */,
+				AC5871E7DCCC5A0007641F51 /* FinderClient.swift in Sources */,
+				9D29695197B8674CAB7FED75 /* FinderCopyProgress.swift in Sources */,
+				23C43A1D5DD55FF85D9275A6 /* FinderDesktop.swift in Sources */,
+				3308247A3AB8E112FCCC9064 /* FinderEditor.swift in Sources */,
+				75FCAB8BE205A39C60A427E2 /* FinderHomes.swift in Sources */,
+				9D78513B6954A9A3989A9A1D /* FinderInspection.swift in Sources */,
+				FC9D308E3B4A2A5323D13B95 /* FinderItems.swift in Sources */,
+				ED14C128911AA26FE8B07A6A /* FinderJobUpload.swift in Sources */,
+				FDC67EE5CEB7A799DA89EE84 /* FinderLocation.swift in Sources */,
+				BA6806344918DF16240F32BD /* FinderPreview.swift in Sources */,
+				C24EAB0AA4C44120CA55CA9D /* FinderServiceTypes.swift in Sources */,
+				6E360BC73A9291B76BF74448 /* FinderTrash.swift in Sources */,
+				9A75DDABD7A2439CB5C301EB /* FinderUpload.swift in Sources */,
+				D78F16AA07EF5AB1C6300E28 /* FinderWorkspace.swift in Sources */,
+				EFA81FFFFC45CEA0F88F21E7 /* NativeAccess.swift in Sources */,
+				E86E3092045C3B9089F42560 /* NativeAccount.swift in Sources */,
+				35DCA972FDF1D7F75711EEE2 /* NativeAccountsView.swift in Sources */,
+				27825445E2DDF2837746426A /* NativeAvatar.swift in Sources */,
+				527F2B0029BC47D186086729 /* NativeBiometrics.swift in Sources */,
+				ACF79C1B3A4ABCC570379187 /* NativeSessionMonitor.swift in Sources */,
+				F3FF2A0DB614C6BA5257CEC2 /* NativeSettingsView.swift in Sources */,
+				1162D5DD8E4E623D019AB381 /* PadKeyboard.swift in Sources */,
+				252241B94C7D5F308C75DA8F /* PadMarquee.swift in Sources */,
+				C713C4691743A35D7F4716E8 /* RememberedLogins.swift in Sources */,
+				162CDA58D1C9DBCDA23B658A /* SessionExpiry.swift in Sources */,
+				F82C95B71B8B249F613E55FE /* SystemFiles.swift in Sources */,
+				4C58A43CA4DA0ED8F4B863A9 /* WebFinderApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E62B295A1CFDFDA069B5970 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C5293C4277A9CEEA22E4D0F /* PadDragTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		80184113E05D3A64B9BE55EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CFC74F11A4E1308801CAED0B /* FinderServiceTypes.swift in Sources */,
+				9B284C1FCE5A9C431BF30CF4 /* FinderShareController.swift in Sources */,
+				7B5FCFE0C6BC1BCBA6936D54 /* FinderUpload.swift in Sources */,
+				104681390E7524C9793D33A4 /* SessionExpiry.swift in Sources */,
+				770D0D27240895CF9F6DC9C4 /* SystemFiles.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9052492ACB473DBD81625E14 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1BE1BE50F208794633565A /* FinderFileProvider.swift in Sources */,
+				3EA3B00B84EB3FAD71B78B12 /* FinderServiceTypes.swift in Sources */,
+				265FF853753D39358925403E /* FinderUpload.swift in Sources */,
+				C474BAE964AAD46C30B95FAE /* ProviderEdits.swift in Sources */,
+				75068C3FEB860E27066CFF3B /* ProviderIndex.swift in Sources */,
+				551C759CA0B9DCF2E9569BEF /* SessionExpiry.swift in Sources */,
+				F8EBCF37EC1A7318686CC316 /* SystemFiles.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		60760C336A60441CEE08533E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 15276E9F49FADB9CCAC7BB74 /* WebFinder */;
+			targetProxy = FF5A5FD716D823AA6FA1E923 /* PBXContainerItemProxy */;
+		};
+		761B7DB82C31347BCDEF7E54 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 15276E9F49FADB9CCAC7BB74 /* WebFinder */;
+			targetProxy = 31416698CC3FF881CE8D3CDA /* PBXContainerItemProxy */;
+		};
+		893D9B208973F7F5EA178A6C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EBBA3FDC7801CAFE3101AD68 /* FinderFiles */;
+			targetProxy = 97E0596A9FBB7913C405B9E0 /* PBXContainerItemProxy */;
+		};
+		D7CC22B9984792D46E6A47B6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 54938497B39544DB01699AFB /* FinderShare */;
+			targetProxy = A6BA8FE931B9CD2C75B12492 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1637655B51B5EA1C3E460426 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 15;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				FINDER_APP_ID = "$(FINDER_BUNDLE_PREFIX).WebFinder";
+				FINDER_BUNDLE_PREFIX = org.example;
+				FINDER_LOGIN_GROUP_SUFFIX = "$(FINDER_APP_ID).saved-login";
+				FINDER_SHARED_GROUP_SUFFIX = "$(FINDER_APP_ID)";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.8.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		1CE0E84799483D4098F5D14E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).UITests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WebFinder;
+			};
+			name = Release;
+		};
+		2D0409B6512E195E8F80ECB6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Configuration/FinderApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuration/AppInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Finder;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "連接你選擇的 Finder 檔案伺服器。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID)";
+				PRODUCT_NAME = WebFinder;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		43F79B1451ADAF313E201D42 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Configuration/Finder.entitlements;
+				INFOPLIST_FILE = FileProvider/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).files";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		478AE03DEE8077DAAED29DC9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Configuration/Finder.entitlements;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).share";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		502AC664F589A7A98B3C68BB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).Tests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WebFinder.app/WebFinder";
+			};
+			name = Debug;
+		};
+		55D77EE22229CD18B1610935 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Configuration/Finder.entitlements;
+				INFOPLIST_FILE = FileProvider/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).files";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		64153A517DAE6DBFE13B04AB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 15;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				FINDER_APP_ID = "$(FINDER_BUNDLE_PREFIX).WebFinder";
+				FINDER_BUNDLE_PREFIX = org.example;
+				FINDER_LOGIN_GROUP_SUFFIX = "$(FINDER_APP_ID).saved-login";
+				FINDER_SHARED_GROUP_SUFFIX = "$(FINDER_APP_ID)";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.8.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		91345849F10EB56A55078A63 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Configuration/FinderApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuration/AppInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Finder;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "連接你選擇的 Finder 檔案伺服器。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID)";
+				PRODUCT_NAME = WebFinder;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B491F46855E389784830A74C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).UITests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WebFinder;
+			};
+			name = Debug;
+		};
+		BE3AC8085C7D8E8A2D9225BB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Configuration/Finder.entitlements;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).share";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D3E13DD8D7093A640033E764 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FINDER_APP_ID).Tests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WebFinder.app/WebFinder";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		63449FB22AB09A6A44899196 /* Build configuration list for PBXNativeTarget "FinderFiles" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				43F79B1451ADAF313E201D42 /* Debug */,
+				55D77EE22229CD18B1610935 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A1B065C026A3D81AC1AD43B7 /* Build configuration list for PBXNativeTarget "WebFinderTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				502AC664F589A7A98B3C68BB /* Debug */,
+				D3E13DD8D7093A640033E764 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A630C5136E2F5F5BC6615A76 /* Build configuration list for PBXNativeTarget "WebFinder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91345849F10EB56A55078A63 /* Debug */,
+				2D0409B6512E195E8F80ECB6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B5545EFDA9D2EF15110497CC /* Build configuration list for PBXNativeTarget "WebFinderUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B491F46855E389784830A74C /* Debug */,
+				1CE0E84799483D4098F5D14E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B569A1B9F8FFD123EEF492FC /* Build configuration list for PBXProject "WebFinder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1637655B51B5EA1C3E460426 /* Debug */,
+				64153A517DAE6DBFE13B04AB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EC0E010607DC07056127C161 /* Build configuration list for PBXNativeTarget "FinderShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BE3AC8085C7D8E8A2D9225BB /* Debug */,
+				478AE03DEE8077DAAED29DC9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E54EE5D813E46A4E3657FC6A /* Project object */;
+}

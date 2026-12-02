@@ -1,0 +1,294 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    14px -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    system-ui,
+    sans-serif;
+  color-scheme: dark;
+  --surface: #202125;
+  --chrome: #292a2eed;
+  --sidebar: #2b3037ed;
+  --text: #f4f4f6;
+  --muted: #aaadb5;
+  --line: #ffffff23;
+  --soft: #ffffff09;
+  --selected: #1e64b3;
+  --focus: #62adff;
+  --tint: #63afff;
+  --field: #35363c;
+  --shadow: 0 18px 70px #0008;
+  color: var(--text);
+  background: var(--surface);
+}
+@media (prefers-color-scheme: light) {
+  :root:has(.public-page) {
+    color-scheme: light;
+    --surface: #fff;
+    --chrome: #f8f9fbe8;
+    --sidebar: #e9edf2e8;
+    --text: #21242b;
+    --muted: #676c76;
+    --line: #00000019;
+    --soft: #00000006;
+    --selected: #1670dc;
+    --focus: #0d66c7;
+    --tint: #0875df;
+    --field: #fff;
+    --shadow: 0 18px 70px #15233825;
+  }
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a {
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+input:focus,
+select:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+input,
+select {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--text);
+}
+a {
+  text-decoration: none;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+.empty {
+  height: 100%;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--muted);
+}
+.empty svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.2;
+}
+.empty h2 {
+  font-weight: 550;
+  font-size: 16px;
+}
+.message {
+  color: var(--text);
+  background: #e48e161c;
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #14202d44;
+  z-index: 5;
+}
+.dialog,
+.login-card,
+.shared-card,
+.preview {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--chrome);
+  box-shadow: var(--shadow);
+}
+.dialog {
+  width: min(380px, 92vw);
+}
+.dialog h2 {
+  font-size: 18px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.buttons button,
+.primary,
+.danger {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--field);
+}
+button.primary,
+.danger {
+  background: #086bd7;
+  color: white;
+  border-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+button.danger {
+  background: #c7373d;
+}
+.login-screen,
+.public-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 15% 10%, #b6cbdd32, transparent 60%),
+    var(--sidebar);
+}
+.login-screen {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.login-card {
+  width: min(350px, 100%);
+  padding: 30px;
+  gap: 14px;
+}
+.login-card h1 {
+  font-size: 29px;
+  letter-spacing: -1px;
+}
+.login-card > p,
+.shared-card > p {
+  color: var(--muted);
+}
+.login-icon {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+}
+.login-icon svg {
+  height: 50px;
+  width: 50px;
+  color: var(--tint);
+}
+.public-page {
+  padding: 24px;
+}
+.public-page > header,
+.shared-row,
+.upload,
+.preview header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.public-page > header {
+  max-width: 800px;
+  margin: auto;
+  color: var(--tint);
+}
+.shared-card {
+  max-width: 800px;
+  margin: 22px auto;
+}
+.shared-card form {
+  display: grid;
+  gap: 12px;
+}
+.shared-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shared-row small {
+  color: var(--muted);
+  margin-left: auto;
+}
+.upload {
+  padding: 20px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+.preview {
+  width: min(900px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+}
+.preview header {
+  justify-content: space-between;
+}
+.preview header button {
+  color: var(--muted);
+}
+.preview img,
+.preview video,
+.preview iframe {
+  width: 100%;
+  max-height: 65dvh;
+  object-fit: contain;
+}
+.preview iframe {
+  height: 65dvh;
+  border: 0;
+}
+.preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.login-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.finder-session-workspace { display: contents; }
+/* Keep windows mounted while foreground access is being checked, including top-layer previews. */
+.finder-session-workspace[data-checking] * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

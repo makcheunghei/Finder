@@ -1,0 +1,12 @@
+The github.com/swaggo/files v1.0.1 Go module embeds the Swagger UI 4.15.5
+browser bundles from swagger-api/swagger-ui commit
+118ea1329c0948f4f7d5aa6a7776a11c84df5b13. LICENSE and NOTICE are the
+original files from the matching swagger-ui-dist npm release. BUNDLED-NOTICES.txt
+collects the upstream notices from npm packages found in the release source
+maps, using the package versions and integrity hashes in the upstream lockfile.
+For toggle-selection 1.0.6 the npm release supplies an MIT declaration in
+package.json and credits in README.md. Those files are reproduced.
+
+Regenerate from the repository root with python3 packaging/swagger_notices.py.
+Upstream project: https://github.com/swagger-api/swagger-ui/tree/118ea1329c0948f4f7d5aa6a7776a11c84df5b13
+Go wrapper: https://github.com/swaggo/files/tree/v1.0.1
