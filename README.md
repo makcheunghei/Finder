@@ -10,13 +10,10 @@ Web Finder 是一個自託管檔案管理器。在瀏覽器、iPad 或 iPhone �
 
 兩端共用原生 SwiftUI App。iPad 提供側欄同資料夾分頁，iPhone 用單欄瀏覽。同一個帳戶亦可以喺系統「檔案」App 存取伺服器，或者由其他 App 將檔案分享到 Finder。
 
-<table>
-  <thead><tr><th>iPad</th><th>iPhone</th></tr></thead>
-  <tbody><tr>
-    <td width="73%"><a href="docs/images/ipad.png"><img src="docs/images/ipad.png" alt="iPad 原生 App 橫向瀏覽工作室資料夾" width="100%"></a></td>
-    <td width="27%"><a href="docs/images/iphone.png"><img src="docs/images/iphone.png" alt="iPhone 原生 App 直向瀏覽示範檔案" width="100%"></a></td>
-  </tr></tbody>
-</table>
+<p>
+  <a href="docs/images/ipad.png"><img src="docs/images/ipad.png" alt="iPad 原生 App 橫向瀏覽工作室，側欄、兩個資料夾分頁及 Dock 一覽" width="560" align="top"></a>
+  <a href="docs/images/iphone.png"><img src="docs/images/iphone.png" alt="iPhone 原生 App 以直向列表顯示同一個工作室資料夾" width="195" align="top"></a>
+</p>
 
 ## 預覽同檔案操作
 
