@@ -2,7 +2,6 @@ import { cp, mkdir, readFile, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { readdir } from "node:fs/promises";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
 const dist = path.resolve("../backend/internal/web/dist");
 const manifest = JSON.parse(
   await readFile(path.join(dist, ".vite/manifest.json"), "utf8"),
@@ -55,11 +54,6 @@ for (const folder of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
     { recursive: true },
   );
 }
-
-const favicon = await loadImage(await readFile(path.join(dist, "img/icons/favicon.svg")));
-const canvas = createCanvas(512, 512);
-canvas.getContext("2d").drawImage(favicon, 0, 0, 512, 512);
-await writeFile(path.join(dist, "img/icons/favicon.png"), canvas.toBuffer("image/png"));
 
 const notices = path.join(dist, "licenses");
 await mkdir(notices, { recursive: true });

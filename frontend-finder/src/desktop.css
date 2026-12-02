@@ -74,7 +74,7 @@
 .finder-tab-bar[hidden] {
   display: none;
 }
-.finder-tab .finder-symbol {
+.finder-tab .sf-symbol {
   vertical-align: -2px;
 }
 .tab-close:hover {
@@ -574,7 +574,7 @@
     padding-inline: 4px;
   }
   .finder-bar .tool-cluster > span,
-  .compact-view-picker > span:not(.finder-symbol) {
+  .compact-view-picker > span:not(.sf-symbol) {
     display: none;
   }
   .finder-bar > .navigation-cluster {

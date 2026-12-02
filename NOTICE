@@ -18,6 +18,12 @@ notices. See THIRD-PARTY.md. Apple, Finder, macOS, iPhone, iPad and related
 marks belong to their respective owners. This independent project grants
 rights only to the material it is entitled to license.
 
+The bundled macOS Finder, folder, file and toolbar artwork remains the property
+of its respective rights holders. The publisher confirms permission to
+redistribute these original assets in this public source tree and its Web Finder
+Docker and mobile releases. Subsequent use of those assets is governed by the
+applicable rights holders' terms. The project GPL grant covers its own work.
+
 This project is shared for study. The authors request that it not be used
 for profit. This is a voluntary request. Commercial use and redistribution
 are permitted under GPLv3.

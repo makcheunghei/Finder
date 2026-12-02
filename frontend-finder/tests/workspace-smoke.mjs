@@ -1,9 +1,9 @@
 // Start a real loopback Finder with an empty database and synthetic documents.
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { access, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -13,6 +13,18 @@ import { chromium, expect, webkit } from "@playwright/test";
 const backend = fileURLToPath(new URL("../../backend/", import.meta.url));
 const dist = path.join(backend, "internal/web/dist");
 await access(path.join(dist, "public/index.html"));
+
+// The application icon, Dock folder, PDF and toolbar atlas come from the approved artwork.
+const approvedArtwork = [
+  ["finder-128.png", "e4d510fc91dcd90dc4d8ff4f5e9736a8d897b05dc72e5d4b3289336d2cb8cbf3"],
+  ["finder-folder-128.png", "2b9a1ed70cbbcdc9877403c0b5e4ee97dc5e21274fbdd0a983b8502211f252ec"],
+  ["pdf-128.png", "6c8c518c6533f25b491397b8f68149d318a9f5749416dcec1bb65b5023b49b2c"],
+  ["finder-symbols-v1.png", "3ff4f1e6629c1dde5d17ce3b350ec670befdaa601e40a63312500ce1a67c53e3"],
+];
+for (const [name, expected] of approvedArtwork) {
+  const bytes = await readFile(path.join(dist, "apple-icons", name));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), expected, name);
+}
 
 function samplePDF() {
   const objects = [
@@ -48,14 +60,12 @@ async function freePort() {
   return port;
 }
 
-async function decoded(image, family, fallbackOnly = false) {
-  const png = path.join(dist, "file-icons", family + ".png");
-  const hasBitmap = !fallbackOnly && await access(png).then(() => true, () => false);
-  const suffix = "/public/static/file-icons/" + family + (hasBitmap ? ".png" : ".svg");
-  await expect.poll(() => image.evaluate((img, expected) =>
-    img.complete && img.naturalWidth > 0 && new URL(img.currentSrc).pathname.endsWith(expected),
-    suffix,
-  )).toBe(true);
+async function decoded(image, family) {
+  const prefix = "/public/static/apple-icons/" + family + "-";
+  await expect.poll(() => image.evaluate((img, prefix) => {
+    const name = new URL(img.currentSrc || img.src).pathname;
+    return img.complete && img.naturalWidth > 0 && name.includes(prefix) && name.endsWith(".png");
+  }, prefix)).toBe(true);
 }
 
 async function checkBrowser(engine, name, base, secret) {
@@ -73,7 +83,7 @@ async function checkBrowser(engine, name, base, secret) {
     await page.goto(base.href);
     await expect(page.locator(".finder-window")).toHaveCSS("background-color", "rgb(36, 36, 35)");
     const list = page.getByRole("button", { name: "列表顯示方式", exact: true });
-    await expect(list.locator("svg.finder-symbol")).toBeVisible();
+    await expect(list.locator("span.sf-symbol")).toHaveCSS("mask-image", /finder-symbols-v1\.png/);
     await list.click();
     await expect(list).toHaveAttribute("aria-pressed", "true");
     await decoded(page.locator(".dock-folder-icon").first(), "finder-folder");
@@ -101,13 +111,12 @@ async function checkBrowser(engine, name, base, secret) {
     await doc.getByRole("button", { name: "關閉文件視窗" }).click();
 
     // Exercise the actual fallback through the image load-error handler.
-    await page.route("**/public/static/file-icons/*.png", (route) => route.abort());
+    // Lose every size of the PDF artwork and verify the generic original document renders.
+    await page.route("**/apple-icons/pdf-*.png", (route) => route.abort());
     await page.reload();
-    await decoded(page.locator(".dock-folder-icon").first(), "finder-folder", true);
-    await list.click();
-    await decoded(item("Sample.pdf").locator("img.native-file-icon"), "pdf", true);
+    await decoded(item("Sample.pdf").locator("img.native-file-icon"), "document");
     assert.deepEqual(errors, []);
-    console.log(name + " passed: toolbar, folder/document icons, SVG fallback, two rendered PDF pages");
+    console.log(name + " passed: original toolbar atlas, folder/document artwork, generic fallback and two PDF pages");
   } finally {
     await browser.close();
   }

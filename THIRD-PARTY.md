@@ -10,7 +10,7 @@ Web Finder 採用 GPL-3.0-only 分發專案原創部分及整合後的涵蓋程�
 | Lucide 圖示 | Lucide 使用 ISC，承襲自 Feather 的部分使用 MIT。兩者的署名及條文隨網頁元件一併提供。[Lucide 授權](https://lucide.dev/license) |
 | PDF 預覽 | Mozilla PDF.js 採用 Apache-2.0。隨附的字型、字元對照表、色彩設定及 WebAssembly 解碼器按各自隨附的授權使用。[PDF.js 原始碼](https://github.com/mozilla/pdf.js) |
 | Linux 容器 | Alpine Linux 由各自獨立授權的套件組成。映像的 APK 資料庫記錄套件、版本、來源及授權。套件的來源、建置配方與修補程式由 Alpine 提供。[Alpine 套件](https://pkgs.alpinelinux.org/packages) · [建置配方](https://gitlab.alpinelinux.org/alpine/aports) · [來源封存檔](https://distfiles.alpinelinux.org/distfiles/) |
-| 原生 App 及平台圖像 | 公開版內建的檔案及資料夾圖稿由本專案提供。原生 App 亦會透過系統 API 使用 SwiftUI、UIKit、File Provider、PDFKit 及系統符號。這些平台元件由使用者的 Apple SDK 或作業系統提供，相關權利歸各權利人。[Apple 開發者條款](https://developer.apple.com/support/terms/) |
+| macOS 原圖及原生平台 | 網頁、iPhone、iPad 及 Dock 所用的 Finder、資料夾與檔案類型圖像，取自 macOS Finder、AppKit、CoreTypes 及相應檔案類型提供者。網頁工具列使用原有的符號圖集。發佈者已確認具備將這批原圖隨公開原始碼、Docker 映像及 IPA 再分發的授權。圖像及商標權利歸各權利人，其後使用依原有適用條款處理。SwiftUI、UIKit、File Provider、PDFKit 及執行時系統符號由 Apple 平台提供。[Apple 開發者條款](https://developer.apple.com/support/terms/) |
 
 ## 使用其他受版權保護的內容
 

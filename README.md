@@ -38,10 +38,10 @@ Web Finder 是一個自託管檔案管理器。在瀏覽器、iPad 或 iPhone �
 
 | 內容 | 適用範圍 |
 | --- | --- |
-| 專案原創部分 | Web 前端、iPhone／iPad App 與擴充功能、後端新增程式、原創圖像、建置腳本及專案文件採用 **GNU GPL 第 3 版（GPL-3.0-only）**。整合後的涵蓋程式亦按 GPLv3 分發。 |
-| 上游程式及第三方元件 | File Browser／FileBrowser Quantum 原有部分保留 Apache-2.0 授權及署名。其餘程式庫、字型、圖像、系統套件依各自條款使用。個別來源及授權見[第三方說明](THIRD-PARTY.md)及[版權聲明](NOTICE)。 |
+| 專案原創部分 | Web 前端、iPhone／iPad App 與擴充功能、後端新增程式、建置腳本及專案文件採用 **GNU GPL 第 3 版（GPL-3.0-only）**。整合後的涵蓋程式亦按 GPLv3 分發。 |
+| 上游程式及第三方元件 | File Browser／FileBrowser Quantum 原有部分保留 Apache-2.0 授權及署名。隨包提供的 macOS 圖示、其他程式庫、字型及系統套件依各自適用的條款使用。個別來源及授權見[第三方說明](THIRD-PARTY.md)及[版權聲明](NOTICE)。 |
 | 商標、平台及使用者檔案 | Apple、Finder、macOS、iPhone、iPad 等商標及平台資產歸相應權利人所有。檔案經本服務上傳、儲存或分享，原有版權和授權照樣適用。使用者須自行取得其用途所需的許可，並就其加入、使用或再分發的第三方內容自行承擔責任。 |
 
-如分發涵蓋程式的修改版，須保留適用聲明、標示改動，並依 GPLv3 授予接收者相同權利。分發涵蓋程式的執行檔或 Docker 映像時，須按 GPLv3 第 6 條提供該版本對應的原始碼。v0.8.1 的 IPA 及 Docker 映像對應下列原始碼標籤。[v0.8.1 原始碼](https://github.com/makcheunghei/Finder/tree/v0.8.1)
+如分發涵蓋程式的修改版，須保留適用聲明、標示改動，並依 GPLv3 授予接收者相同權利。分發涵蓋程式的執行檔或 Docker 映像時，須按 GPLv3 第 6 條提供該版本對應的原始碼。v0.8.2 的 IPA 及 Docker 映像對應下列原始碼標籤。[v0.8.2 原始碼](https://github.com/makcheunghei/Finder/tree/v0.8.2)
 
 Web Finder 是獨立社群專案，與 Apple 並無隸屬、合作或認可關係。軟件按現狀提供。在適用法律容許的範圍內，作者及貢獻者不提供任何保證，亦不就使用軟件引致的資料遺失或其他損失承擔責任。依法必須承擔的責任仍然適用。[GPLv3 第 15 至 17 條](https://opensource.org/license/gpl-3.0)

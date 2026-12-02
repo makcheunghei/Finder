@@ -21,8 +21,8 @@ COPY docs/third-party/ /source/docs/third-party/
 COPY --from=node-base /usr/local/bin/node /usr/local/bin/node
 COPY packaging/notices.mjs /build-tools/
 ARG TARGETOS TARGETARCH
-ARG FINDER_VERSION=0.8.1
-ARG FINDER_REVISION=build-15
+ARG FINDER_VERSION=0.8.2
+ARG FINDER_REVISION=build-16
 RUN export CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" GOWORK=off && \
     module="$(go list -m)" && \
     go build -mod=readonly -buildvcs=false -trimpath \
@@ -51,14 +51,14 @@ COPY docs/third-party/ /usr/share/licenses/web-finder/docs/third-party/
 COPY packaging/swagger-ui/ /usr/share/licenses/web-finder/web/swagger-ui/
 COPY packaging/runtime-NOTICE /usr/share/licenses/alpine/NOTICE
 COPY --from=source /out/build-source.tar.gz /usr/src/web-finder/
-ARG FINDER_VERSION=0.8.1
-ARG FINDER_REVISION=build-15
+ARG FINDER_VERSION=0.8.2
+ARG FINDER_REVISION=build-16
 LABEL org.opencontainers.image.title="Web Finder" \
       org.opencontainers.image.version="${FINDER_VERSION}" \
       org.opencontainers.image.revision="${FINDER_REVISION}" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/makcheunghei/Finder" \
-      finder.build="15"
+      finder.build="16"
 WORKDIR /app
 ENV FILEBROWSER_CONFIG=/config/finder.yaml
 VOLUME ["/state","/storage"]

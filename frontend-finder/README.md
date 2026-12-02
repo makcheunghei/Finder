@@ -8,11 +8,11 @@ npm run typecheck
 npm run build
 ```
 
-預設建置會讀取同一份專案的原生檔案圖稿。單獨建置前端時，各類檔案會使用本地 Lucide SVG。[圖稿來源及授權](ARTWORK.md)
+建置使用隨專案提供的 macOS 多尺寸檔案圖示及工具列圖集。[圖稿來源及授權](ARTWORK.md)
 
 ## 瀏覽器驗證
 
-建置後執行以下指令。測試會編譯本機 Go 後端，在 loopback 的子路徑啟動 Finder，並建立臨時帳戶、資料夾及兩頁 PDF。Chromium 和 WebKit 分別檢查工具列、各類檔案圖示、圖片載入失敗時的 SVG，以及兩頁 PDF 的文字和實際繪製結果。完成後會清理臨時檔案。
+建置後執行以下指令。測試會編譯本機 Go 後端，在 loopback 的子路徑啟動 Finder，並建立臨時帳戶、資料夾及兩頁 PDF。Chromium 和 WebKit 分別檢查工具列、各類檔案圖示、原圖讀取失敗時的通用圖示，以及兩頁 PDF 的文字和實際繪製結果。完成後會清理臨時檔案。
 
 ```sh
 npx playwright install chromium webkit

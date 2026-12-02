@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   AppWindow,
   Check,
@@ -44,11 +44,15 @@ import {
   ZoomIn,
   type LucideIcon,
 } from "lucide-react";
+import symbols from "./symbols.json";
 import { asset, iconName, type Entry } from "./api";
 
-declare const __FINDER_FILE_ICONS__: Record<string, { fallback: string; image?: string }>;
+declare const __FINDER_ICON_SIZES__: Record<string, number[]>;
+declare const __FINDER_SYMBOL_ATLAS__: boolean;
 
-const symbols = {
+const glyphs = Object.keys(symbols).sort();
+export type Glyph = keyof typeof symbols;
+const fallbackSymbols: Record<Glyph, LucideIcon> = {
   action: Ellipsis,
   back: ChevronLeft,
   next: ChevronRight,
@@ -91,39 +95,123 @@ const symbols = {
   applications: AppWindow,
   stop: CircleStop,
   expand: ZoomIn,
-} satisfies Record<string, LucideIcon>;
+};
 
-export type Glyph = keyof typeof symbols;
+const atlasURL = asset("apple-icons/finder-symbols-v1.png");
+let useAtlas = __FINDER_SYMBOL_ATLAS__;
+let atlasProbe: HTMLImageElement | undefined;
+const atlasListeners = new Set<() => void>();
+const atlasSnapshot = () => useAtlas;
 
-export function SymbolIcon({ name, size = 18 }: { name: Glyph; size?: number }) {
-  const Icon = symbols[name];
-  return <Icon aria-hidden="true" className="finder-symbol" size={size} />;
+function observeAtlas(notify: () => void) {
+  if (!useAtlas) return () => {};
+  atlasListeners.add(notify);
+  if (!atlasProbe) {
+    const unavailable = () => {
+      useAtlas = false;
+      for (const listener of atlasListeners) listener();
+    };
+    atlasProbe = new Image();
+    atlasProbe.onerror = unavailable;
+    atlasProbe.onload = () => {
+      if (
+        atlasProbe!.naturalWidth !== 8 * 72 ||
+        atlasProbe!.naturalHeight !== Math.ceil(glyphs.length / 8) * 72
+      )
+        unavailable();
+    };
+    atlasProbe.src = atlasURL;
+  }
+  return () => {
+    atlasListeners.delete(notify);
+  };
+}
+
+export function SymbolIcon({
+  name,
+  size = 18,
+}: {
+  name: Glyph;
+  size?: number;
+}) {
+  if (!useSyncExternalStore(observeAtlas, atlasSnapshot)) {
+    const Icon = fallbackSymbols[name];
+    return (
+      <Icon
+        aria-hidden="true"
+        className="sf-symbol"
+        size={size}
+        style={{ background: "none" }}
+      />
+    );
+  }
+  const index = glyphs.indexOf(name),
+    columns = 8;
+  const style: CSSProperties = {
+    width: size,
+    height: size,
+    maskImage: "url(" + atlasURL + ")",
+    maskSize:
+      columns * size + "px " + Math.ceil(glyphs.length / columns) * size + "px",
+    maskPosition:
+      (-index % columns) * size +
+      "px " +
+      -Math.floor(index / columns) * size +
+      "px",
+  };
+  return <span aria-hidden="true" className="sf-symbol" style={style} />;
 }
 
 type ArtProps = { name: string; size: number; className?: string };
 
 function IconImage({ name, size, className }: ArtProps) {
   const [failed, setFailed] = useState<string[]>([]);
-  const art = Object.hasOwn(__FINDER_FILE_ICONS__, name)
-    ? __FINDER_FILE_ICONS__[name]
-    : __FINDER_FILE_ICONS__.document;
-  const file = [art.image, art.fallback].find((path) => path && !failed.includes(path));
-  if (!file) {
-    const Icon = name === "folder" || name === "finder-folder" ? Folder : File;
-    return <Icon aria-hidden="true" className={className} size={size} />;
+  const folder = name === "finder-folder" || name === "folder";
+  const generic = folder
+    ? "folder"
+    : name === "finder" || name === "trash"
+      ? name
+      : "document";
+  for (const family of new Set([name, generic])) {
+    const widths = Object.hasOwn(__FINDER_ICON_SIZES__, family)
+      ? __FINDER_ICON_SIZES__[family]
+      : [];
+    const available = widths
+      .map((width) => ({
+        width,
+        url: asset(`apple-icons/${family}-${width}.png`),
+      }))
+      .filter((candidate) => !failed.includes(candidate.url));
+    if (!available.length) continue;
+    const primary =
+      available.find((candidate) => candidate.width >= size) ||
+      available.at(-1)!;
+    const srcSet = available
+      .map((candidate) => candidate.url + " " + candidate.width + "w")
+      .join(", ");
+    return (
+      <img
+        key={srcSet}
+        alt=""
+        className={className}
+        width={size}
+        height={size}
+        draggable={false}
+        sizes={size + "px"}
+        srcSet={srcSet}
+        src={primary.url}
+        onError={(event) => {
+          const url = event.currentTarget.currentSrc || primary.url;
+          setFailed((previous) =>
+            previous.includes(url) ? previous : [...previous, url],
+          );
+        }}
+      />
+    );
   }
-  return (
-    <img
-      key={file}
-      alt=""
-      width={size}
-      height={size}
-      className={className}
-      draggable={false}
-      src={asset(file)}
-      onError={() => setFailed((previous) => [...previous, file])}
-    />
-  );
+  const Icon =
+    folder || name === "finder" ? Folder : name === "trash" ? Trash2 : File;
+  return <Icon aria-hidden="true" className={className} size={size} />;
 }
 
 export function Artwork(props: ArtProps) {

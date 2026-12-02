@@ -71,10 +71,12 @@
   color: inherit;
   cursor: default;
 }
-.finder-symbol {
+.sf-symbol {
   display: inline-block;
   flex: none;
   vertical-align: middle;
+  background: currentColor;
+  mask-repeat: no-repeat;
   pointer-events: none;
 }
 .native-file-icon {
@@ -131,7 +133,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.side-row .finder-symbol {
+.side-row .sf-symbol {
   color: var(--accent);
 }
 .side-row[aria-current="page"] {
@@ -151,10 +153,10 @@
   font-weight: 650;
   font-size: 11px;
 }
-.sidebar-section .finder-symbol {
+.sidebar-section .sf-symbol {
   visibility: hidden;
 }
-.sidebar-section:hover .finder-symbol {
+.sidebar-section:hover .sf-symbol {
   visibility: visible;
 }
 .side-tag {
@@ -695,7 +697,7 @@
   border-radius: 6px;
   outline: none;
 }
-.column-row .finder-symbol:last-child {
+.column-row .sf-symbol:last-child {
   margin-left: auto;
   color: var(--secondary);
 }
@@ -885,7 +887,7 @@ iframe.content-preview {
   padding: 2px 9px 2px 19px;
   border-radius: 5px;
 }
-.finder-menu > button > .finder-symbol {
+.finder-menu > button > .sf-symbol {
   position: absolute;
   left: 3px;
 }
@@ -1547,7 +1549,7 @@ dialog.quick-window {
   border-top: 1px solid var(--border);
   color: var(--ink);
 }
-.quick-navigation span:not(.finder-symbol) {
+.quick-navigation span:not(.sf-symbol) {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--secondary);
