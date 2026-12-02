@@ -1,37 +1,39 @@
 # Web Finder
 
-Web Finder 是可自行託管的檔案管理器。用瀏覽器、iPhone 或 iPad 登入同一個帳戶，就可以存取獲授權的資料夾。檔案複製、搬移及移到回收筒由伺服器執行，關閉進度視窗後亦可在另一部裝置繼續查看。
+Web Finder 是一個自託管檔案管理器。在瀏覽器、iPad 或 iPhone 登入同一部伺服器，就可以瀏覽資料夾、預覽文件，同埋跟進檔案工作。複製途中關閉視窗，工作仍會由伺服器繼續執行。
 
-## 下載及部署
+[下載 Web Finder](https://github.com/makcheunghei/Finder/releases/latest) · [Docker 部署教學](DEPLOY.md)
 
-**第一次部署**，從發行頁下載部署包和符合 Docker 主機架構的映像。部署包已有 Compose 設定、Caddy 範例、首次登入及備份步驟。Apple silicon 和其他 64 位元 ARM 主機選 `arm64`，Intel 或 AMD 主機選 `amd64`。[下載 v0.8.1](https://github.com/makcheunghei/Finder/releases/tag/v0.8.1) · [部署教學](DEPLOY.md)
+![網頁版以圖庫檢視預覽「山海之間.png」，左右顯示資料來源及檔案資料，底部有縮圖列與 Dock](docs/images/web.png)
 
-| 用途 | 檔案或目錄 |
-| --- | --- |
-| Docker 部署設定及教學 | `Finder-0.8.1-deploy.zip` |
-| Linux Docker 映像 | `web-finder-0.8.1-linux-amd64.tar.gz` 或 `web-finder-0.8.1-linux-arm64.tar.gz` |
-| 自行建置或簽署 iPhone／iPad App | [Xcode 原始碼及簽署教學](apps/apple/README.md)，亦有獨立的 `Finder-0.8.1-B15-iOS-source.zip` |
-| 已編譯的 iPhone／iPad App | `Finder-0.8.1-B15-unsigned.ipa`，安裝到真機前需要自行簽署 |
-| 查閱發行版本所用的第三方原始碼 | `Finder-0.8.1-dependency-source.tar.gz`，附版本、來源及授權。[原始碼索引](docs/SOURCE.md) |
-| 核對下載的檔案 | 發行頁的 `SHA256SUMS` |
+## iPad 同 iPhone
 
-## 功能
+兩端共用原生 SwiftUI App。iPad 提供側欄同資料夾分頁，iPhone 用單欄瀏覽。同一個帳戶亦可以喺系統「檔案」App 存取伺服器，或者由其他 App 將檔案分享到 Finder。
 
-- 以圖像、列表、直欄或圖庫瀏覽檔案。網頁和 iPad 的 Dock 可切換資料夾分頁。PDF 和文字檔可在獨立預覽視窗打開。
-- 跨裝置查看工作進度。支援的工作可暫停、繼續、取消及在失敗後重試。回收筒支援還原、批次還原及撞名時選擇新名稱或位置。
-- 管理員可按帳戶設定可見資料夾、讀寫權限及回收筒保留期。原生 App 可從系統「檔案」存取伺服器，亦支援從其他 App 分享檔案至 Finder。
+<table>
+  <thead><tr><th>iPad</th><th>iPhone</th></tr></thead>
+  <tbody><tr>
+    <td width="73%"><a href="docs/images/ipad.png"><img src="docs/images/ipad.png" alt="iPad 原生 App 橫向瀏覽工作室資料夾" width="100%"></a></td>
+    <td width="27%"><a href="docs/images/iphone.png"><img src="docs/images/iphone.png" alt="iPhone 原生 App 直向瀏覽示範檔案" width="100%"></a></td>
+  </tr></tbody>
+</table>
 
-## 從原始碼建置
+## 預覽同檔案操作
 
-從專案根目錄執行以下指令可建置 Docker 映像，再使用部署教學內的 Compose 設定。原生 App 使用 `apps/apple/WebFinder.xcodeproj` 內的 `WebFinder` scheme。
+- **文件預覽**可在獨立視窗開啟 PDF 或文字檔。點回資料夾後，可從 Dock 返回文件。
+- **檔案工作**由後端執行。同一帳戶可跨裝置查看進度，為支援的操作暫停、繼續、取消或重試。
+- **回收筒**支援批次還原，撞名時可改名或改選位置。管理員可為每個帳戶設定可見資料夾及讀寫權限。
 
-```sh
-git clone --branch v0.8.1 --depth 1 https://github.com/makcheunghei/Finder.git
-cd Finder
-docker build --build-arg FINDER_VERSION=0.8.1 --build-arg FINDER_REVISION="$(git rev-parse HEAD)" -t web-finder:0.8.1 .
-cd deploy/self-hosted
-docker compose up -d --wait
-```
+<details>
+  <summary>查看網頁版 PDF 預覽</summary>
+
+![網頁版在獨立視窗打開兩頁的工作室手冊，下方 Dock 可切回資料夾](docs/images/preview.png)
+
+</details>
+
+## 下載內容
+
+發行頁提供 Docker 映像、部署包、通用 iPhone／iPad 原始碼、未簽署 IPA，以及對應的第三方原始碼。每個下載檔案的 SHA-256 都列在同頁的 `SHA256SUMS`。[發行檔案](https://github.com/makcheunghei/Finder/releases/latest) · [原生 App 專案](apps/apple/README.md) · [原始碼索引](docs/SOURCE.md)
 
 ## GPLv3 範圍、學習用途及版權責任
 
@@ -43,6 +45,6 @@ docker compose up -d --wait
 | 上游程式及第三方元件 | File Browser／FileBrowser Quantum 原有部分保留 Apache-2.0 授權及署名。其餘程式庫、字型、圖像、系統套件依各自條款使用。個別來源及授權見[第三方說明](THIRD-PARTY.md)及[版權聲明](NOTICE)。 |
 | 商標、平台及使用者檔案 | Apple、Finder、macOS、iPhone、iPad 等商標及平台資產歸相應權利人所有。檔案經本服務上傳、儲存或分享，原有版權和授權照樣適用。使用者須自行取得其用途所需的許可，並就其加入、使用或再分發的第三方內容自行承擔責任。 |
 
-如分發涵蓋程式的修改版，須保留適用聲明、標示改動，並依 GPLv3 授予接收者相同權利。分發涵蓋程式的執行檔或 Docker 映像時，須按 GPLv3 第 6 條提供該版本對應的原始碼。本次發行的程式碼、建置設定及下載檔案以同一個版本標籤對應。[v0.8.1 原始碼](https://github.com/makcheunghei/Finder/tree/v0.8.1)
+如分發涵蓋程式的修改版，須保留適用聲明、標示改動，並依 GPLv3 授予接收者相同權利。分發涵蓋程式的執行檔或 Docker 映像時，須按 GPLv3 第 6 條提供該版本對應的原始碼。v0.8.1 的 IPA 及 Docker 映像對應下列原始碼標籤。[v0.8.1 原始碼](https://github.com/makcheunghei/Finder/tree/v0.8.1)
 
 Web Finder 是獨立社群專案，與 Apple 並無隸屬、合作或認可關係。軟件按現狀提供。在適用法律容許的範圍內，作者及貢獻者不提供任何保證，亦不就使用軟件引致的資料遺失或其他損失承擔責任。依法必須承擔的責任仍然適用。[GPLv3 第 15 至 17 條](https://opensource.org/license/gpl-3.0)

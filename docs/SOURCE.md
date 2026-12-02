@@ -9,6 +9,6 @@
 | 瀏覽器程式庫 | `web/` 收錄 React、React DOM、Scheduler、Lucide、PDF.js 及 Go 服務內嵌 Swagger UI 的對應原始檔及授權。各目錄的 `UPSTREAM.json` 記錄原始碼 commit、完整上游封存檔位址及 SHA-256。PDF.js 的 `external/` 亦附解碼器、字型及色彩設定的來源和建置資料。[Swagger UI 固定版本](https://github.com/swagger-api/swagger-ui/tree/118ea1329c0948f4f7d5aa6a7776a11c84df5b13) |
 | Alpine Linux 套件 | `alpine/packages.json` 列出映像內的 APK 名稱、版本、授權及配方 commit。各來源目錄附該版本的 APKBUILD、修補程式及對應來源檔案，包括 BusyBox 等獨立執行的工具。可以按 APKBUILD 內的 SHA-512 核對下載來源。[Alpine 建置配方](https://gitlab.alpinelinux.org/alpine/aports) |
 
-從版本標籤的根目錄依 README 建置 Docker，或開啟 `apps/apple/WebFinder.xcodeproj` 建置及簽署 App。標籤內的原生圖示繪製程式位於 `apps/apple/Artwork/render.swift`。Apple 平台 SDK 和裝置簽署身分由建置者提供。[建置及部署](../DEPLOY.md) · [原生 App 說明](../apps/apple/README.md) · [第三方授權](../THIRD-PARTY.md)
+Docker 的建置入口是版本標籤根目錄的 `Dockerfile`，行動端入口是 `apps/apple/WebFinder.xcodeproj`。標籤內的原生圖示繪製程式位於 `apps/apple/Artwork/render.swift`。行動端使用 Xcode 提供的 Apple 平台 SDK。[建置及部署](../DEPLOY.md) · [原生 App 說明](../apps/apple/README.md) · [第三方授權](../THIRD-PARTY.md)
 
 發行映像以 `CGO_ENABLED=0` 建置，瀏覽器使用 PDF.js 預覽 PDF。如果自行以 `mupdf` build tag 重建，可選的 go-fitz／MuPDF 整合另涉及其 AGPLv3 或適用的商業授權。Swagger UI 及其內嵌套件的版權聲明可直接在程式碼庫查閱。[go-fitz 的授權](https://github.com/gen2brain/go-fitz/blob/v1.28.3/COPYING) · [Swagger UI 來源及聲明](../packaging/swagger-ui/PROVENANCE)
