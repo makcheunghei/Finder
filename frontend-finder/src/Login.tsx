@@ -16,11 +16,13 @@ export function Login({
   initialUsername,
   forceSetup = false,
   cancel,
+  mcpOAuth = false,
 }: {
   done: () => Promise<void>;
   initialUsername?: string;
   forceSetup?: boolean;
   cancel?: () => void;
+  mcpOAuth?: boolean;
 }) {
   const [user, setUser] = useState(() => initialUsername ?? nextLogin());
   const [pwd, setPwd] = useState("");
@@ -192,7 +194,9 @@ export function Login({
           <Artwork name="finder" size={60} />
         </div>
         <h1>Finder</h1>
-        <p>連接至 {location.hostname}</p>
+        <p>
+          {mcpOAuth ? "登入 Finder 以繼續 OAuth 授權。" : `連接至 ${location.hostname}`}
+        </p>
         {signedIn.map((name) => (
           <button
             type="button"

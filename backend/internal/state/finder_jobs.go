@@ -27,13 +27,16 @@ import (
 // The request is immutable. Resolved names, the empty-trash snapshot and per-item
 // receipts survive closing a client and are never rebuilt when a request is replayed.
 type FinderJobRequest struct {
-	RequestID string       `json:"requestId"`
-	Kind      string       `json:"kind"`
-	Items     []CopyTarget `json:"items,omitempty"`
-	Source    string       `json:"source,omitempty"`
-	Confirmed bool         `json:"confirmed,omitempty"`
-	UndoJob   string       `json:"undoJob,omitempty"`
-	AutoName  bool         `json:"autoName,omitempty"`
+	RequestID      string       `json:"requestId"`
+	Kind           string       `json:"kind"`
+	Items          []CopyTarget `json:"items,omitempty"`
+	Source         string       `json:"source,omitempty"`
+	Confirmed      bool         `json:"confirmed,omitempty"`
+	UndoJob        string       `json:"undoJob,omitempty"`
+	AutoName       bool         `json:"autoName,omitempty"`
+	GrantRef       string       `json:"-"`
+	ConflictPolicy string       `json:"-"`
+	ConfirmationID string       `json:"-"`
 }
 type JobExecutor func(context.Context, *users.User, string, CopyTarget, string, string) error
 
@@ -221,6 +224,11 @@ func prepareJobItem(u *users.User, kind string, t *CopyTarget) (string, error) {
 			return "", writeRights(u, entry.Source, "create")
 		}
 		return "", writeRights(u, entry.Source, "delete")
+	case "reindex":
+		if !u.Permissions.Admin || indexing.GetIndex(t.FromSource) == nil || (t.FromPath != "/" && !jobPath(t.FromPath)) {
+			return "", ErrFinderPermission
+		}
+		return "", nil
 	case "mkdir", "create", "upload", "archive", "extract":
 		if e := writeRights(u, t.ToSource, "create"); e != nil {
 			return "", e
@@ -341,8 +349,28 @@ func createName(u *users.User, t CopyTarget) (string, error) {
 	}
 }
 func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
+	return CreateFinderJobContext(context.Background(), u, req)
+}
+
+func CreateFinderJobContext(ctx context.Context, u *users.User, req FinderJobRequest) (CopyJob, error) {
+	if err := ensureFinderJobAuthority(); err != nil {
+		return CopyJob{}, err
+	}
+	binding, err := finderJobBinding(u.ID, req.GrantRef)
+	if err != nil {
+		return CopyJob{}, err
+	}
+	a := finderJobAuthority{owner: u.ID, policy: req.ConflictPolicy, binding: binding}.withRef(req.GrantRef)
+
+	if !finderJobValidPolicy(req.ConflictPolicy) {
+		return CopyJob{}, ErrFinderPath
+	}
+	ctx, err = finderJobAuthorizationContext(ctx, a)
+	if err != nil {
+		return CopyJob{}, err
+	}
 	if req.Kind == "copy" {
-		return createFinderCopy(u, req.RequestID, req.Items, true)
+		return createFinderCopy(ctx, u, req.RequestID, req.Items, req.GrantRef == "")
 	}
 	var zero CopyJob
 	rid, e := uuid.Parse(req.RequestID)
@@ -350,9 +378,19 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 		return zero, ErrFinderPath
 	}
 	id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("finder-copy/%d/%s", u.ID, rid))).String()
+	if req.GrantRef != "" {
+		req.RequestID = rid.String()
+	}
 	raw, e := json.Marshal(req)
 	if e != nil {
 		return zero, e
+	}
+	if req.ConflictPolicy != "" || req.ConfirmationID != "" {
+		options, err := json.Marshal([]string{req.ConflictPolicy, req.ConfirmationID})
+		if err != nil {
+			return zero, err
+		}
+		raw = append(raw, options...)
 	}
 	digest := fmt.Sprintf("%x", sha256.Sum256(raw))
 	jobCreate.Lock()
@@ -363,7 +401,11 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 		if previous != digest {
 			return zero, ErrFinderRequest
 		}
-		return getCopy(u.ID, id)
+		j, err := getCopy(u.ID, id)
+		if err == nil && req.GrantRef != "" {
+			err = authorizeFinderJob(ctx, j, "control")
+		}
+		return j, err
 	}
 	if !errors.Is(e, sql.ErrNoRows) {
 		return zero, e
@@ -373,7 +415,10 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return zero, err
 	}
-	if (req.Kind == "purge" || req.Kind == "empty") && !req.Confirmed {
+	if req.Kind == "purge" && req.GrantRef != "" && req.ConfirmationID == "" {
+		return zero, ErrFinderPurgeConfirmation
+	}
+	if (req.Kind == "purge" || req.Kind == "empty") && !req.Confirmed && req.GrantRef == "" {
 		return zero, &JobFailure{400, "請先確認永久清理。"}
 	}
 	if len(req.Items) > 10000 {
@@ -415,6 +460,15 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 		if prior.Kind != "trash" {
 			return zero, ErrFinderPath
 		}
+
+		if a.ref != "" {
+			for _, target := range prior.targets {
+				target.ToSource, target.ToPath = target.FromSource, target.FromPath
+				if err := authorizeFinderJobTarget(ctx, "restore", target); err != nil {
+					return zero, err
+				}
+			}
+		}
 		deferredUndo = prior.State != "completed" && prior.State != "cancelled" && prior.State != "failed"
 		if !deferredUndo {
 			items, e = undoTargets(u, req.UndoJob)
@@ -438,8 +492,16 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 				return zero, e
 			}
 		}
+		if req.ConflictPolicy != "" && (req.Kind == "archive" || req.Kind == "extract") {
+			t.ConflictPolicy = req.ConflictPolicy
+		}
+		if a.ref != "" {
+			if e = authorizeFinderJobSubmissionTarget(ctx, u, req.Kind, *t); e != nil {
+				return zero, e
+			}
+		}
 		guards[i], e = prepareJobItem(u, req.Kind, t)
-		if e == nil && req.Kind == "restore" && len(items) == 1 && req.UndoJob == "" {
+		if e == nil && a.ref == "" && req.Kind == "restore" && len(items) == 1 && req.UndoJob == "" {
 			var to finderEntry
 			to, e = resolveFinderEntry(u, t.ToSource, t.ToPath, true)
 			if e == nil {
@@ -463,6 +525,15 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 		}
 		seen[key] = true
 	}
+	var purgeSnapshot string
+	if req.Kind == "purge" && req.GrantRef != "" {
+		finderOps.Lock()
+		defer finderOps.Unlock()
+		guards, purgeSnapshot, e = finderPurgeGuards(ctx, u, items)
+		if e != nil {
+			return zero, e
+		}
+	}
 	spec, e := json.Marshal(items)
 	if e != nil {
 		return zero, e
@@ -482,13 +553,24 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 		return zero, e
 	}
 	defer rollbackFinderTx(tx)
+	if req.Kind == "purge" && req.GrantRef != "" {
+		if e = consumeFinderPurgeConfirmation(tx, u.ID, req.ConfirmationID, purgeSnapshot); e != nil {
+			return zero, e
+		}
+	}
+	if req.Kind == "empty" && req.GrantRef != "" {
+		return zero, ErrFinderPermission
+	}
+	if e = a.save(tx, id); e != nil {
+		return zero, e
+	}
 	if _, e = tx.Exec("INSERT INTO finder_copies(id,owner,spec,state,known,total,created,updated) VALUES(?,?,?,?,1,?,?,?)", id, fmt.Sprint(u.ID), string(spec), status, len(items), now, now); e != nil {
 		return zero, e
 	}
 	if _, e = tx.Exec("INSERT INTO finder_commands(job,kind,request_hash) VALUES(?,?,?)", id, req.Kind, digest); e != nil {
 		return zero, e
 	}
-	if deferredUndo {
+	if req.UndoJob != "" {
 		if _, e = tx.Exec("INSERT INTO finder_job_dependencies(job,parent) VALUES(?,?)", id, req.UndoJob); e != nil {
 			return zero, e
 		}
@@ -511,7 +593,7 @@ func CreateFinderJob(u *users.User, req FinderJobRequest) (CopyJob, error) {
 	copyWorkers.Lock()
 	defer copyWorkers.Unlock()
 	if deferredUndo {
-		go wakeFinderUndos(req.UndoJob)
+		scheduleFinderUndosLocked(req.UndoJob)
 	}
 	if status == "queued" || status == "waiting" && jobInputReady(id) {
 		launchCopyLocked(u.ID, id)

@@ -1,8 +1,10 @@
-# Web Finder 0.8.2（Build 16）· iPhone 及 iPad
+# Web Finder 0.9.0（Build 17）· iPhone 及 iPad
 
 這個 Universal SwiftUI App 可連接自託管的 Web Finder 伺服器，支援檔案瀏覽、分頁、Dock、文件預覽、Files 檔案供應器及「儲存到 Finder」分享功能。首次開啟時，請輸入自己的伺服器網址及帳戶。
 
-原始碼包含 `WebFinder.xcodeproj` 及 `project.yml`。發行檔案為 `Finder-0.8.2-B16-iOS-source.zip` 及未簽署的 `Finder-0.8.2-B16-unsigned.ipa`。
+原始碼包含 `WebFinder.xcodeproj` 及 `project.yml`。發行檔案為 `Finder-0.9.0-B17-iOS-source.zip` 及未簽署的 `Finder-0.9.0-B17-unsigned.ipa`。
+
+伺服器啟用 Finder MCP 後，可喺原生 App 嘅帳戶管理建立個人 Token，同埋查看或撤銷個人 Token 及 OAuth 授權。客戶端首次請求 OAuth 授權時，仍由 Finder 網頁顯示同意畫面。[個人 Token](../../docs/mcp/TOKEN.md) · [OAuth](../../docs/mcp/OAUTH.md)
 
 ## 圖稿及授權
 

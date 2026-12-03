@@ -31,6 +31,8 @@ import (
 
 var runtimeApp *app.App
 
+const finderShutdownLimit = 35 * time.Second
+
 func initializeDatabase(configFile string, cliMode bool) bool {
 	if cliMode {
 		settings.InitializeCLI(configFile)
@@ -85,9 +87,9 @@ func StartFilebrowser() {
 
 	signalChan := make(chan os.Signal, 1)
 	signal.Notify(signalChan, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(signalChan)
 
-	done := make(chan struct{})             // Signals server has stopped
-	shutdownComplete := make(chan struct{}) // Signals shutdown process is complete
+	done := make(chan error, 1)
 
 	// Dev mode enables development features like template hot-reloading
 	_, err := os.Stat("internal/web/dist")
@@ -152,22 +154,30 @@ func StartFilebrowser() {
 	validateShareInfo()
 	// Start the rootCMD in a goroutine
 	go func() {
-		if err := rootCMD(ctx, &serverConfig, runtimeApp, shutdownComplete); err != nil {
-			logger.Fatalf("Error starting filebrowser: %v", err)
-		}
-		close(done) // Signal that the server has stopped
+		done <- rootCMD(ctx, &serverConfig, runtimeApp)
 	}()
 	// Wait for a shutdown signal or the server to stop
+	var serverErr error
 	select {
 	case <-signalChan:
 		logger.Info("Received shutdown signal. Shutting down gracefully...")
-		cancel() // Trigger context cancellation
-	case <-done:
-		logger.Info("Server stopped unexpectedly. Shutting down...")
+		// Bound final storage and spool cleanup as well as the HTTP drain.
+		watchdog := time.AfterFunc(finderShutdownLimit, func() {
+			logger.Fatalf("FileBrowser shutdown exceeded %s", finderShutdownLimit)
+		})
+		defer watchdog.Stop()
+		cancel()
+		indexing.StopAllScanners()
+		serverErr = <-done
+	case serverErr = <-done:
+		cancel()
+		indexing.StopAllScanners()
 	}
-
-	// Stop all indexing scanners before closing the database
-	indexing.StopAllScanners()
+	if serverErr != nil {
+		// On an incomplete drain, process exit releases the database handles.
+		// Workers can recover their persisted state the next time Finder starts.
+		logger.Fatalf("FileBrowser stopped: %v", serverErr)
+	}
 
 	// Give scanners a moment to finish their current scan operations
 	time.Sleep(100 * time.Millisecond)
@@ -177,18 +187,20 @@ func StartFilebrowser() {
 	if indexDB != nil {
 		indexDB.Close()
 	}
+	if err := state.Close(); err != nil {
+		logger.Errorf("Failed to close state management: %v", err)
+	}
 	if settings.Config.Server.CacheDirCleanup {
 		logger.Debugf("clearing cache dir: %s", settings.Config.Server.CacheDir)
 		fileutils.ClearCacheDir(settings.Config.Server.CacheDir)
 	}
-	<-shutdownComplete
 	if err := fileutils.ClearDirectoryContents(settings.DownloadCacheDir()); err != nil {
 		logger.Warningf("failed to clear download spool on shutdown: %v", err)
 	}
 	logger.Info("Shutdown complete.")
 }
 
-func rootCMD(ctx context.Context, serverConfig *settings.Server, a *app.App, shutdownComplete chan struct{}) error {
+func rootCMD(ctx context.Context, serverConfig *settings.Server, a *app.App) error {
 	if serverConfig.NumImageProcessors < 1 {
 		logger.Fatal("Image resize workers count could not be < 1")
 	}
@@ -230,10 +242,9 @@ func rootCMD(ctx context.Context, serverConfig *settings.Server, a *app.App, shu
 	// Initialize PWA manifest after icons are generated
 	icons.InitializePWAManifest()
 
-	web.StartHttp(ctx, web.Deps{
+	return web.StartHttp(ctx, web.Deps{
 		Store: a.Store,
 		Files: a.Files,
 		Auth:  a.Auth,
-	}, shutdownComplete)
-	return nil
+	})
 }

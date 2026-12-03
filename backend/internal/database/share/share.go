@@ -64,7 +64,9 @@ type ShareExpiryInput struct {
 type ShareSettings struct {
 	FrontendShareInfo
 	ShareLimits
-	PinnedItems PinnedItems `json:"pinnedItems,omitempty"`
+	PinnedItems   PinnedItems `json:"pinnedItems,omitempty"`
+	MaxUploadSize int64       `json:"maxUploadSize,omitempty"`
+	MCPManaged    bool        `json:"mcpManaged,omitempty"`
 }
 
 // ShareColumns are SQL-backed identity and counter fields.

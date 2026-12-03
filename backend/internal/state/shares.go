@@ -3,6 +3,7 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -13,6 +14,8 @@ import (
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/logger"
 )
+
+var ErrShareUnavailable = errors.New("share unavailable")
 
 // Share operations
 
@@ -34,7 +37,7 @@ func GetShare(hash string) (share.Share, error) {
 		}
 	}
 	// Check if expired
-	if !link.KeepAfterExpiration && link.Expire > 0 && link.Expire < time.Now().Unix() {
+	if (!link.KeepAfterExpiration || link.MCPManaged) && link.Expire > 0 && link.Expire <= time.Now().Unix() {
 		return share.Share{}, fmt.Errorf("share expired")
 	}
 
@@ -150,20 +153,103 @@ func UpdateShare(hash string, updateFn func(*share.Share) error) error {
 		return fmt.Errorf("share not found in cache")
 	}
 
-	// Apply updates to get the new state
-	if err := updateFn(link); err != nil {
+	updated := copyShareLink(link)
+	if err := updateFn(&updated); err != nil {
 		return err
 	}
 
 	// 2. Write to database
-	err := sqlDb.SaveShare(link)
+	err := sqlDb.SaveShare(&updated)
 	if err != nil {
 		return err
 	}
 
-	// 3. Cache is already updated since we modified the pointer directly
-
+	*link = updated
 	return nil
+}
+
+// ManagedShare includes inactive records so management calls can reauthorize a
+// revoked ID without restoring its public access.
+type ManagedShare struct {
+	share.Share
+	Revoked bool
+}
+
+func ManageableShares(userID uint64, allOwners bool) ([]ManagedShare, error) {
+	sharesMux.RLock()
+	defer sharesMux.RUnlock()
+	if sqlDb == nil {
+		return nil, ErrShareUnavailable
+	}
+	rows, err := sqlDb.DB().Query("SELECT hash FROM finder_disabled_shares")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	disabled := make(map[string]bool)
+	for rows.Next() {
+		var hash string
+		if err := rows.Scan(&hash); err != nil {
+			return nil, err
+		}
+		disabled[hash] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var result []ManagedShare
+	for _, link := range sharesByHash {
+		if allOwners || link.UserID == userID {
+			result = append(result, ManagedShare{Share: copyShareLink(link), Revoked: disabled[link.Hash]})
+		}
+	}
+	return result, nil
+}
+
+// RevokeManagedShare uses the same durable deny list as Finder trash.
+func RevokeManagedShare(hash string, authorize func(share.Share) error) error {
+	sharesMux.Lock()
+	defer sharesMux.Unlock()
+	link, ok := sharesByHash[hash]
+	if !ok || sqlDb == nil {
+		return ErrShareUnavailable
+	}
+	if err := authorize(copyShareLink(link)); err != nil {
+		return err
+	}
+	_, err := sqlDb.DB().Exec("INSERT OR IGNORE INTO finder_disabled_shares(hash) VALUES (?)", hash)
+	return err
+}
+
+func UpdateManagedShare(hash string, update func(*share.Share) error) error {
+	return UpdateShare(hash, func(link *share.Share) error {
+		var disabled bool
+		if err := sqlDb.DB().QueryRow("SELECT EXISTS(SELECT 1 FROM finder_disabled_shares WHERE hash=?)", hash).Scan(&disabled); err != nil {
+			return err
+		}
+		if disabled {
+			return ErrShareUnavailable
+		}
+		return update(link)
+	})
+}
+
+// WithActiveShareUpload holds the share policy stable while publishing staged bytes.
+func WithActiveShareUpload(hash string, publish func(share.Share) error) error {
+	sharesMux.RLock()
+	defer sharesMux.RUnlock()
+	link, ok := sharesByHash[hash]
+	if !ok || sqlDb == nil || (link.Expire > 0 && link.Expire <= time.Now().Unix()) {
+		return ErrShareUnavailable
+	}
+	var disabled bool
+	if err := sqlDb.DB().QueryRow("SELECT EXISTS(SELECT 1 FROM finder_disabled_shares WHERE hash=?)", hash).Scan(&disabled); err != nil {
+		return err
+	}
+	if disabled {
+		return ErrShareUnavailable
+	}
+	return publish(copyShareLink(link))
 }
 
 // IncrementShareDownloadCount updates share entity state: global download count and, when
@@ -499,6 +585,12 @@ func copyShareLink(link *share.Share) share.Share {
 	if link.SidebarLinks != nil {
 		linkCopy.SidebarLinks = make([]users.SidebarLink, len(link.SidebarLinks))
 		copy(linkCopy.SidebarLinks, link.SidebarLinks)
+	}
+	if link.PinnedItems != nil {
+		linkCopy.PinnedItems = make(share.PinnedItems, len(link.PinnedItems))
+		for directory, names := range link.PinnedItems {
+			linkCopy.PinnedItems[directory] = append([]string(nil), names...)
+		}
 	}
 
 	// Deep copy map

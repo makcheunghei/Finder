@@ -8,7 +8,7 @@ import (
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing"
 )
 
-var finderJobVerbs = map[string]string{"copy": "複製", "trash": "移至回收筒", "restore": "還原", "empty": "清空回收筒", "purge": "永久清理", "move": "搬移", "rename": "重新命名", "create": "建立檔案", "mkdir": "建立資料夾", "archive": "壓縮", "extract": "解壓縮", "tag": "更新標籤", "upload": "上傳", "pin": "加入側邊欄", "unpin": "從側邊欄移除", "shortcut": "重新命名捷徑"}
+var finderJobVerbs = map[string]string{"reindex": "重新索引", "copy": "複製", "trash": "移至回收筒", "restore": "還原", "empty": "清空回收筒", "purge": "永久清理", "move": "搬移", "rename": "重新命名", "create": "建立檔案", "mkdir": "建立資料夾", "archive": "壓縮", "extract": "解壓縮", "tag": "更新標籤", "upload": "上傳", "pin": "加入側邊欄", "unpin": "從側邊欄移除", "shortcut": "重新命名捷徑"}
 
 func (j *CopyJob) setControls() {
 	j.Verb = finderJobVerbs[j.Kind]
@@ -44,6 +44,9 @@ func (j *CopyJob) setControls() {
 			retry = "restart"
 		}
 		j.Actions = []string{retry, "cancel"}
+		if !j.canResumeFailure() {
+			j.Actions = []string{"cancel"}
+		}
 		if j.Kind == "restore" && (j.Code == 409 || j.Code == 422) {
 			j.Actions = append(j.Actions, "retarget")
 		}
@@ -84,4 +87,11 @@ func updateFinderShortcut(u *users.User, t CopyTarget, alias string) error {
 	}
 	next.SidebarLinks = links
 	return commitUserUpdate(next, stored, defaults, enforced)
+}
+
+func (j CopyJob) canResumeFailure() bool {
+	if j.Kind == "archive" || j.Kind == "extract" {
+		return j.Code != 413 && j.Code != FinderJobArchiveUnsafeCode && j.Code != 507
+	}
+	return true
 }

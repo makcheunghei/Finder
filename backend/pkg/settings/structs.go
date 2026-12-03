@@ -17,6 +17,7 @@ const (
 )
 
 type Settings struct {
+	MCP           MCP           `json:"mcp" yaml:"mcp"`
 	Server        Server        `json:"server"`
 	Auth          Auth          `json:"auth"`
 	Frontend      Frontend      `json:"frontend"`

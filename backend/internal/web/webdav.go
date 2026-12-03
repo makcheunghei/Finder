@@ -54,11 +54,12 @@ func (f *fileInfoWrapper) mode() os.FileMode {
 
 // filteredFileSystem wraps a webdav.FileSystem and filters directory listings using FileInfoFaster
 type filteredFileSystem struct {
-	fs        webdav.FileSystem
-	source    string
-	user      *users.User
-	filePerms users.SourceFilePermissions
-	httpReq   *http.Request
+	fs           webdav.FileSystem
+	source       string
+	user         *users.User
+	filePerms    users.SourceFilePermissions
+	httpReq      *http.Request
+	mutationBusy bool
 	// skipRenameActivityFrom suppresses the move record for the hidden staging file a chunked
 	// upload is assembled under; the upload is recorded once against the real destination.
 	skipRenameActivityFrom string
@@ -405,6 +406,17 @@ func (f *quotaPutFile) Close() error {
 		return f.writeErr
 	}
 
+	unlock, lockErr := beginFinderOrdinaryMutation()
+	if lockErr != nil {
+		_ = os.Remove(f.tempPath)
+		if f.quotaReserved {
+			releaseUploadQuota(f.quotaCtx.SessionID)
+			f.quotaReserved = false
+		}
+		f.fs.mutationBusy = true
+		return lockErr
+	}
+	defer unlock()
 	stillReserved, finalizeErr := finalizeQuotaPut(f.quotaCtx, f.tempPath, f.realPath, f.sourceName, f.written, f.totalSize, f.hasTotalSize, f.contentLength)
 	if finalizeErr != nil {
 		if f.quotaReserved && stillReserved {
@@ -516,7 +528,9 @@ func (ffs *filteredFileSystem) OpenFile(ctx context.Context, requestPath string,
 		}
 	}
 
-	if isReplaceWrite && ffs.httpReq != nil {
+	stageDAVPut := isWrite && ffs.httpReq != nil && ffs.httpReq.Method == http.MethodPut &&
+		settings.Config.MCP.ConditionalWritesEnabled()
+	if stageDAVPut || isReplaceWrite && ffs.httpReq != nil {
 		userScope, scopeErr := ffs.user.GetScopeForSourceName(ffs.source)
 		if scopeErr == nil {
 			rel := strings.TrimPrefix(requestPath, "/")
@@ -528,7 +542,7 @@ func (ffs *filteredFileSystem) OpenFile(ctx context.Context, requestPath string,
 					sourcePath = sourceInfo.Path
 				}
 				principal := quota.PrincipalForUpload(ffs.user, 0, "")
-				if state.HasApplicableQuotas(principal, sourcePath, fullIndexPath, "", 0) {
+				if stageDAVPut || state.HasApplicableQuotas(principal, sourcePath, fullIndexPath, "", 0) {
 					realPath, pathErr := idx.GetRealPathForMutation(userScope, fullIndexPath)
 					if pathErr != nil {
 						_, clientErr := sanitizePutPathError(pathErr)
@@ -547,7 +561,9 @@ func (ffs *filteredFileSystem) OpenFile(ctx context.Context, requestPath string,
 						return nil, quotaErr
 					}
 
-					if err := os.MkdirAll(filepath.Dir(realPath), fileutils.EffectiveDirPerm()); err != nil {
+					if err := makeFinderUploadParent(realPath); err != nil {
+						releaseUploadQuota(sessionID)
+						ffs.mutationBusy = errors.Is(err, state.ErrFinderMutationBusy)
 						return nil, err
 					}
 					tempPath := uploadTempPath(realPath, sessionID)
@@ -579,6 +595,17 @@ func (ffs *filteredFileSystem) OpenFile(ctx context.Context, requestPath string,
 		}
 	}
 
+	if stageDAVPut {
+		return nil, os.ErrPermission
+	}
+	if isWrite && ffs.httpReq != nil && ffs.httpReq.Method == "LOCK" {
+		unlock, err := beginFinderOrdinaryMutation()
+		if err != nil {
+			ffs.mutationBusy = true
+			return nil, err
+		}
+		defer unlock()
+	}
 	file, err := ffs.fs.OpenFile(ctx, requestPath, flag, perm)
 	if err != nil {
 		return nil, err
@@ -778,12 +805,21 @@ func webDAVHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 		return writeWebDAVOptions(w, r, filteredFS, prefix, filePerms)
 	}
 
+	// PUT streams into a private staging file and takes the interlock in
+	// Close. LOCK can create an empty placeholder through OpenFile.
+	if isWebDAVWriteMethod(r.Method) && r.Method != http.MethodPut && r.Method != "LOCK" {
+		unlock, err := beginFinderOrdinaryMutation()
+		if err != nil {
+			return http.StatusConflict, err
+		}
+		defer unlock()
+	}
 	wd := &webdav.Handler{
 		Prefix:     prefix,
 		FileSystem: filteredFS,
 		LockSystem: idx.WebdavLock,
 		Logger: func(req *http.Request, err error) {
-			if err != nil {
+			if err != nil && !errors.Is(err, state.ErrFinderMutationBusy) {
 				errStr := err.Error()
 				// Filter out expected/benign errors that don't indicate actual failures
 				if strings.Contains(errStr, "no such file or directory") ||
@@ -816,6 +852,9 @@ func webDAVHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, err
 			}
 		}
 		return 200, nil
+	}
+	if r.Method == http.MethodPut || r.Method == "LOCK" {
+		w = &finderDAVMutationWriter{ResponseWriter: w, fs: filteredFS}
 	}
 	wd.ServeHTTP(w, r)
 	return 200, nil // errors and responses (XML-formatted) are handled by webdav handler
@@ -940,4 +979,16 @@ func resolveDestination(r *http.Request, prefix, scopePath string) (string, bool
 		return "", false
 	}
 	return filepath.Join(scopePath, rel), true
+}
+
+type finderDAVMutationWriter struct {
+	http.ResponseWriter
+	fs *filteredFileSystem
+}
+
+func (w *finderDAVMutationWriter) WriteHeader(code int) {
+	if w.fs.mutationBusy {
+		code = http.StatusConflict
+	}
+	w.ResponseWriter.WriteHeader(code)
 }

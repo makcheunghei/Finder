@@ -6,6 +6,7 @@ Web Finder 採用 GPL-3.0-only 分發專案原創部分及整合後的涵蓋程�
 | --- | --- |
 | Go 伺服器的上游基礎 | File Browser 及 FileBrowser Quantum。此版本以 Quantum `v2.1.0-stable` 為基礎，保留上游 Apache-2.0 授權、版權及署名。改動包括檔案工作、回收筒、帳戶與裝置存取，以及新 Web 用戶端整合。[上游版本](https://github.com/gtsteffaniak/filebrowser/tree/487e52ab777ee0bc603e18bc895159638564b473) · [上游授權原文](LICENSES/Apache-2.0.txt) |
 | 其他 Go 程式庫 | 版本由 `backend/go.mod` 及 `go.sum` 固定。發行映像的 `/usr/share/licenses/web-finder/` 列出建置所用的元件及其授權。下列子套件另有授權文字。[go-jose JSON](docs/third-party/github.com/go-jose/go-jose/v4/json/LICENSE) · [secp256k1](docs/third-party/github.com/go-webauthn/x/crypto/secp256k1/LICENSE) · [revoke](docs/third-party/github.com/go-webauthn/x/revoke/LICENSE) · [imaging APNG](docs/third-party/github.com/kovidgoyal/imaging/apng/LICENSE) |
+| MCP JSON Schema 驗證 | `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3，Apache-2.0。[上游授權原文](docs/third-party/github.com/santhosh-tekuri/jsonschema/v6/LICENSE) |
 | React、React DOM、Scheduler | MIT。確實版本見前端 lockfile。[React](https://github.com/facebook/react) |
 | Lucide 圖示 | Lucide 使用 ISC，承襲自 Feather 的部分使用 MIT。兩者的署名及條文隨網頁元件一併提供。[Lucide 授權](https://lucide.dev/license) |
 | PDF 預覽 | Mozilla PDF.js 採用 Apache-2.0。隨附的字型、字元對照表、色彩設定及 WebAssembly 解碼器按各自隨附的授權使用。[PDF.js 原始碼](https://github.com/mozilla/pdf.js) |

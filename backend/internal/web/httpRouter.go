@@ -20,6 +20,7 @@ const (
 
 // configureHTTPRouter registers all API, public, and static routes.
 func configureHTTPRouter(router, api, publicRoutes, publicApi *http.ServeMux) {
+	registerFinderMCPRoutes(router, api)
 	// health routes
 	api.HandleFunc("GET /health", healthHandler)
 	publicApi.HandleFunc("GET /health", healthHandler)

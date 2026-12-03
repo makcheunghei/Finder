@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AccountAvatarEditor } from "./AccountAvatar";
+import { MCPAccountPanel } from "./MCPAccountPanel";
 import { APIError, request, type User } from "./api";
 import {
   accounts,
@@ -19,10 +20,13 @@ interface BrowserSessions {
 export function WebAccountPanel({
   user,
   onSessionChanged,
+  openMCP = false,
 }: {
   user: User;
   onSessionChanged: () => void | Promise<void>;
+  openMCP?: boolean;
 }) {
+  const [showMCP, setShowMCP] = useState(openMCP);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sessions, setSessions] = useState<BrowserSessions>();
@@ -102,6 +106,15 @@ export function WebAccountPanel({
     }
   }
 
+  if (showMCP)
+    return (
+      <MCPAccountPanel
+        key={user.username}
+        user={user}
+        back={() => setShowMCP(false)}
+      />
+    );
+
   return (
     <section aria-label="帳戶">
       <AccountAvatarEditor key={user.username} username={user.username} />
@@ -140,6 +153,9 @@ export function WebAccountPanel({
       ))}
       <button disabled={busy} onClick={() => signIn("")}>
         登入其他帳戶
+      </button>
+      <button disabled={busy} onClick={() => setShowMCP(true)}>
+        MCP 連接
       </button>
       {error && <p role="alert">{error}</p>}
     </section>

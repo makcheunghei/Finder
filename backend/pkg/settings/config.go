@@ -689,6 +689,7 @@ func loadConfigWithDefaults(configFile string, generate bool) error {
 		"server":       true,
 		"auth":         true,
 		"integrations": true,
+		"mcp":          true,
 		"frontend":     true,
 		"userDefaults": true,
 		"http":         true,
@@ -793,6 +794,9 @@ func attachSourceDefaultPermissionsFromConfig(raw map[string]interface{}) {
 }
 
 func ValidateConfig(config Settings) error {
+	if err := config.MCP.Validate(); err != nil {
+		return err
+	}
 	validate := validator.New()
 
 	// Register custom validator for file permissions

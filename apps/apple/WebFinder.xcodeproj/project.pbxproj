@@ -28,6 +28,7 @@
 		569256E1A6FB91DCDFDCC009 /* NativeAccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102854CB596DA6A40CFE731A /* NativeAccountsTests.swift */; };
 		5A1BE1BE50F208794633565A /* FinderFileProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74102AD346BA27DA993CC128 /* FinderFileProvider.swift */; };
 		6E360BC73A9291B76BF74448 /* FinderTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED6332620F59EF73EC9D75B /* FinderTrash.swift */; };
+		7281C3F0AAF7E287B0FA19D1 /* NativeMCPView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9813816E20ABD787ECCF8196 /* NativeMCPView.swift */; };
 		75068C3FEB860E27066CFF3B /* ProviderIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A44DD67296A17FCACA9BF602 /* ProviderIndex.swift */; };
 		75FCAB8BE205A39C60A427E2 /* FinderHomes.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADF7D0E3204725D26BEC36E0 /* FinderHomes.swift */; };
 		75FEB30BA3870470C746BC72 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 455AD111A5402F58E3EDF310 /* Assets.xcassets */; };
@@ -135,6 +136,7 @@
 		85A8B7138E6CE5BD22D9BD17 /* FinderBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderBrowser.swift; sourceTree = "<group>"; };
 		973FF126F4AF0BCC7F497968 /* NativeSessionMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSessionMonitor.swift; sourceTree = "<group>"; };
 		97AC6D1337D9ECCA1E1FCE3E /* WebFinderTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WebFinderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9813816E20ABD787ECCF8196 /* NativeMCPView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMCPView.swift; sourceTree = "<group>"; };
 		9C2B7834C553990E2A688D20 /* FinderShareController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderShareController.swift; sourceTree = "<group>"; };
 		9DC4C27833292AA47A8F0EAE /* FinderDesignTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderDesignTests.swift; sourceTree = "<group>"; };
 		9FA67F6881245276DFCF3C2C /* FinderWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderWorkspace.swift; sourceTree = "<group>"; };
@@ -244,6 +246,7 @@
 				6A2AD57AA07CBDB8A344511C /* NativeAccountsView.swift */,
 				C829173E2578DDCB55F645CA /* NativeAvatar.swift */,
 				6CEA2AB33C554154FCF02C7B /* NativeBiometrics.swift */,
+				9813816E20ABD787ECCF8196 /* NativeMCPView.swift */,
 				973FF126F4AF0BCC7F497968 /* NativeSessionMonitor.swift */,
 				E94823D100F9C2CF174DED7B /* NativeSettingsView.swift */,
 				BCD62E60106AC27C2C661D2B /* PadKeyboard.swift */,
@@ -452,6 +455,7 @@
 				35DCA972FDF1D7F75711EEE2 /* NativeAccountsView.swift in Sources */,
 				27825445E2DDF2837746426A /* NativeAvatar.swift in Sources */,
 				527F2B0029BC47D186086729 /* NativeBiometrics.swift in Sources */,
+				7281C3F0AAF7E287B0FA19D1 /* NativeMCPView.swift in Sources */,
 				ACF79C1B3A4ABCC570379187 /* NativeSessionMonitor.swift in Sources */,
 				F3FF2A0DB614C6BA5257CEC2 /* NativeSettingsView.swift in Sources */,
 				1162D5DD8E4E623D019AB381 /* PadKeyboard.swift in Sources */,
@@ -557,7 +561,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -580,7 +584,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.8.2;
+				MARKETING_VERSION = 0.9.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -748,7 +752,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -765,7 +769,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.8.2;
+				MARKETING_VERSION = 0.9.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

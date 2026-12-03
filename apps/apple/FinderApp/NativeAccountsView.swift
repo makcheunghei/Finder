@@ -51,6 +51,16 @@ struct NativeAccountsView: View {
             Button("登出此帳戶", role: .destructive) { run { try await client.logout() } }
               .accessibilityIdentifier("logoutCurrent")
           }
+          Section {
+            let generation = client.sessionGeneration
+            NavigationLink {
+              NativeMCPView(client: client, account: current, generation: generation)
+                .id(generation)
+            } label: {
+              Label("MCP 連接", systemImage: "key")
+            }
+            .accessibilityIdentifier("nativeMCPManagement")
+          }
         }
         Section("其他帳戶") {
           ForEach(

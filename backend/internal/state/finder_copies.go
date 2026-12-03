@@ -20,17 +20,19 @@ import (
 )
 
 type CopyTarget struct {
-	Alias      string   `json:"alias,omitempty"`
-	TrashID    string   `json:"trashId,omitempty"`
-	Paths      []string `json:"paths,omitempty"`
-	Tag        string   `json:"tag,omitempty"`
-	Enabled    bool     `json:"enabled,omitempty"`
-	Size       int64    `json:"size,omitempty"`
-	Directory  bool     `json:"directory,omitempty"`
-	FromSource string   `json:"fromSource"`
-	FromPath   string   `json:"fromPath"`
-	ToSource   string   `json:"toSource"`
-	ToPath     string   `json:"toPath"`
+	ArchiveFormat  string   `json:"archiveFormat,omitempty"`
+	ConflictPolicy string   `json:"conflictPolicy,omitempty"`
+	Alias          string   `json:"alias,omitempty"`
+	TrashID        string   `json:"trashId,omitempty"`
+	Paths          []string `json:"paths,omitempty"`
+	Tag            string   `json:"tag,omitempty"`
+	Enabled        bool     `json:"enabled,omitempty"`
+	Size           int64    `json:"size,omitempty"`
+	Directory      bool     `json:"directory,omitempty"`
+	FromSource     string   `json:"fromSource"`
+	FromPath       string   `json:"fromPath"`
+	ToSource       string   `json:"toSource"`
+	ToPath         string   `json:"toPath"`
 }
 type CopyJob struct {
 	Conflict    *TransferConflict `json:"conflict,omitempty"`
@@ -72,6 +74,7 @@ var copyWorkers = struct {
 	service context.Context
 	active  map[string]context.CancelFunc
 	slots   chan struct{}
+	running sync.WaitGroup
 }{service: context.Background(), active: make(map[string]context.CancelFunc), slots: make(chan struct{}, 2)}
 
 const jobSelect = `SELECT j.id,j.spec,j.state,j.total,j.copied,j.completed,j.known,j.current,j.reason,j.restart,j.rate,j.created,j.updated,
@@ -175,9 +178,13 @@ func checkCopyTarget(u *users.User, t CopyTarget) error {
 	return nil
 }
 func CreateFinderCopy(u *users.User, requestID string, items []CopyTarget) (CopyJob, error) {
-	return createFinderCopy(u, requestID, items, false)
+	if err := ensureFinderJobAuthority(); err != nil {
+		return CopyJob{}, err
+	}
+	return createFinderCopy(context.Background(), u, requestID, items, false)
 }
-func createFinderCopy(u *users.User, requestID string, items []CopyTarget, duplicates bool) (CopyJob, error) {
+func createFinderCopy(ctx context.Context, u *users.User, requestID string, items []CopyTarget, duplicates bool) (CopyJob, error) {
+	a := finderJobAuthorityFrom(ctx)
 	parsed, err := uuid.Parse(requestID)
 	if err != nil || len(items) == 0 || len(items) > 1000 {
 		return CopyJob{}, ErrFinderPath
@@ -201,6 +208,18 @@ func createFinderCopy(u *users.User, requestID string, items []CopyTarget, dupli
 			if e == nil {
 				saved = []byte(original)
 			} else if !errors.Is(e, sql.ErrNoRows) {
+				return CopyJob{}, e
+			}
+		}
+		if a.ref != "" {
+			prior, e := loadFinderJobAuthority(u.ID, id)
+			if e != nil {
+				return CopyJob{}, e
+			}
+			if prior.policy != a.policy {
+				return CopyJob{}, ErrFinderRequest
+			}
+			if e = authorizeFinderJob(ctx, current, "control"); e != nil {
 				return CopyJob{}, e
 			}
 		}
@@ -246,6 +265,9 @@ func createFinderCopy(u *users.User, requestID string, items []CopyTarget, dupli
 	}
 	seen := make(map[[2]string]bool)
 	for _, t := range items {
+		if err = authorizeFinderJobSubmissionTarget(ctx, u, "copy", t); err != nil {
+			return CopyJob{}, err
+		}
 		if targetErr := checkCopyTarget(u, t); targetErr != nil {
 			return CopyJob{}, targetErr
 		}
@@ -261,10 +283,13 @@ func createFinderCopy(u *users.User, requestID string, items []CopyTarget, dupli
 		return CopyJob{}, err
 	}
 	defer rollbackFinderTx(tx)
+	if err = a.save(tx, id); err != nil {
+		return CopyJob{}, err
+	}
 	if _, err = tx.Exec("INSERT INTO finder_copies(id,owner,spec,state,created,updated) VALUES(?,?,?,'queued',?,?)", id, fmt.Sprint(u.ID), string(spec), now, now); err != nil {
 		return CopyJob{}, err
 	}
-	if duplicates {
+	if duplicates || a.ref != "" {
 		if _, err = tx.Exec("INSERT INTO finder_copy_intents(job,input) VALUES(?,?)", id, original); err != nil {
 			return CopyJob{}, err
 		}
@@ -285,11 +310,29 @@ func setCopyState(id, state, reason string, restart bool) error {
 	return err
 }
 func ControlFinderCopy(owner uint64, id, action string) (CopyJob, error) {
+	return ControlFinderMCPJob(context.Background(), owner, "", id, action)
+}
+
+func ControlFinderMCPJob(ctx context.Context, owner uint64, ref, id, action string) (CopyJob, error) {
+	var prior, nextAuthority finderJobAuthority
+	activate := action == "resume" || action == "restart"
+	if activate {
+		var err error
+		ctx, prior, nextAuthority, err = finderJobControlAuthority(ctx, owner, id, ref)
+		if err != nil {
+			return CopyJob{}, err
+		}
+	}
 	copyWorkers.Lock()
 	defer copyWorkers.Unlock()
 	j, err := getCopy(owner, id)
 	if err != nil {
 		return j, err
+	}
+	if activate && nextAuthority.ref != "" {
+		if err := validateFinderJobControlAuthority(ctx, owner, j, prior, nextAuthority); err != nil {
+			return j, err
+		}
 	}
 	var next string
 	switch action {
@@ -303,6 +346,9 @@ func ControlFinderCopy(owner uint64, id, action string) (CopyJob, error) {
 			return j, ErrCopyAction
 		}
 	case "resume", "restart":
+		if j.State == "failed" && !j.canResumeFailure() {
+			return j, ErrCopyAction
+		}
 		if action == "restart" && j.State == "restarting" {
 			return j, nil
 		}
@@ -343,7 +389,22 @@ func ControlFinderCopy(owner uint64, id, action string) (CopyJob, error) {
 	default:
 		return j, ErrFinderPath
 	}
-	if err = setCopyState(id, next, "", false); err != nil {
+	if activate && nextAuthority.ref != "" {
+		tx, err := sqlDb.DB().Begin()
+		if err != nil {
+			return j, err
+		}
+		defer rollbackFinderTx(tx)
+		if err = nextAuthority.save(tx, id); err != nil {
+			return j, err
+		}
+		if _, err = tx.Exec("UPDATE finder_copies SET state=?,reason='',restart=0,rate=0,updated=? WHERE id=?", next, time.Now().UnixMilli(), id); err != nil {
+			return j, err
+		}
+		if err = tx.Commit(); err != nil {
+			return j, err
+		}
+	} else if err = setCopyState(id, next, "", false); err != nil {
 		return j, err
 	}
 	if cancel := copyWorkers.active[id]; cancel != nil {
@@ -359,11 +420,17 @@ func ControlFinderCopy(owner uint64, id, action string) (CopyJob, error) {
 // A client disconnect never owns the worker. On process restart keep the checkpoint and
 // show an explicit resume action. Finish interrupted cancellations automatically.
 func StartFinderJobs(service context.Context, executor JobExecutor) error {
+	if err := ensureFinderJobAuthority(); err != nil {
+		return err
+	}
+	if err := ensureFinderPurgeConfirmations(); err != nil {
+		return err
+	}
 	runFileCommand = executor
 	copyWorkers.Lock()
 	defer copyWorkers.Unlock()
 	copyWorkers.service = service
-	defer func() { go wakeFinderUndos("") }()
+	defer scheduleFinderUndosLocked("")
 	if _, e := sqlDb.DB().Exec("UPDATE finder_copies SET state=\x27paused\x27,reason=\x27上傳資料已接收，可繼續交付。\x27 WHERE state=\x27waiting\x27 AND NOT EXISTS (SELECT 1 FROM finder_command_parts p WHERE p.job=finder_copies.id AND p.ready=0)"); e != nil {
 		return e
 	}
@@ -386,22 +453,64 @@ func StartFinderJobs(service context.Context, executor JobExecutor) error {
 	}
 	return rows.Err()
 }
+
+// DrainFinderJobs waits for workers to persist their checkpoints after the
+// service context is cancelled and job submission has stopped.
+func DrainFinderJobs(ctx context.Context) error {
+	done := make(chan struct{})
+	go func() {
+		// Serialize with a worker launch that began just before cancellation.
+		copyWorkers.Lock()
+		copyWorkers.Unlock()
+		copyWorkers.running.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func scheduleFinderUndosLocked(parent string) {
+	if copyWorkers.service.Err() != nil {
+		return
+	}
+	copyWorkers.running.Add(1)
+	go func() {
+		defer copyWorkers.running.Done()
+		wakeFinderUndos(parent)
+	}()
+}
+
 func launchCopyLocked(owner uint64, id string) {
-	if copyWorkers.active[id] != nil {
+	if copyWorkers.active[id] != nil || copyWorkers.service.Err() != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(copyWorkers.service)
 	copyWorkers.active[id] = cancel
+	copyWorkers.running.Add(1)
 	go func() {
+		defer copyWorkers.running.Done()
 		var workErr error
 		select {
 		case copyWorkers.slots <- struct{}{}:
 			job, e := getCopy(owner, id)
+			var a finderJobAuthority
+			if e == nil {
+				a, e = loadFinderJobAuthority(owner, id)
+			}
 			switch {
 			case e != nil:
 				workErr = e
 			default:
+				ctx = a.context(ctx)
 				for {
+					ctx, workErr = RefreshFinderJobAuthorization(ctx)
+					if workErr != nil && job.State != "cancelling" && job.State != "pausing" {
+						break
+					}
 					if job.Kind == "copy" {
 						workErr = executeCopy(ctx, owner, id)
 					} else {
@@ -468,7 +577,7 @@ func launchCopyLocked(owner uint64, id string) {
 			}
 		}
 		if j.Kind == "trash" {
-			defer func() { go wakeFinderUndos(id) }()
+			defer scheduleFinderUndosLocked(id)
 		}
 		if err := setCopyState(id, next, reason, restart); err != nil {
 			logger.Errorf("copy state %s: %v", id, err)

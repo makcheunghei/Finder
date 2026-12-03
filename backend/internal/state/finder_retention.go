@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"path/filepath"
 	"sort"
 	"time"
 
@@ -213,6 +214,10 @@ func RunFinderRetention(ctx context.Context) {
 // Caller holds finderOps. Both manual and scheduled cleanup use the same durable
 // intent, vault identity checks, unlink and transactional quota completion.
 func claimFinderPurge(t FinderTrashItem, scheduled bool) error {
+	return claimFinderPurgeForJob(context.Background(), t, scheduled)
+}
+
+func claimFinderPurgeForJob(ctx context.Context, t FinderTrashItem, scheduled bool) error {
 	if !trashSourceAvailable(t) {
 		return ErrFinderOffline
 	}
@@ -240,6 +245,12 @@ func claimFinderPurge(t FinderTrashItem, scheduled bool) error {
 	if err != nil || n == 0 {
 		return err
 	}
+	if err = AuthorizeFinderJobPath(ctx, "purge-tree", t.Source, t.Path); err != nil {
+		return err
+	}
+	if err = AuthorizeFinderJobPath(ctx, "delete-tree", t.Source, t.Path); err != nil {
+		return err
+	}
 	return unlinkFinderPurge(t)
 }
 
@@ -256,7 +267,23 @@ func unlinkFinderPurge(t FinderTrashItem) error {
 	if !match {
 		return ErrFinderOffline
 	}
-	if err = os.RemoveAll(t.Vault); err != nil {
+	vault, err := os.OpenRoot(filepath.Dir(t.Vault))
+	if err != nil {
+		return err
+	}
+	defer vault.Close()
+	if err = finderCommitMutation(func() error {
+		name := filepath.Base(t.Vault)
+		info, err := vault.Lstat(name)
+		if err != nil {
+			return err
+		}
+		dev, inode, err := finderIdentity(info)
+		if err != nil || dev != t.Device || inode != t.Inode {
+			return errors.Join(ErrFinderOffline, err)
+		}
+		return vault.RemoveAll(name)
+	}); err != nil {
 		return err
 	}
 	return finishFinderPurge(t)

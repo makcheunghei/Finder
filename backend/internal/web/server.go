@@ -56,8 +56,8 @@ func GetEmbeddedAssets() embed.FS {
 	return assets
 }
 
-// StartHttp starts the HTTP server and blocks until ctx is cancelled.
-func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
+// StartHttp serves requests until ctx is cancelled, then drains users of storage.
+func StartHttp(ctx context.Context, deps Deps) error {
 	if settings.Env.IsDevMode {
 		go func() {
 			if err := http.ListenAndServe("localhost:6060", nil); err != nil {
@@ -94,9 +94,13 @@ func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
 
 	configureHTTPRouter(router, api, publicRoutes, publicApi)
 
+	requests, stopRequests := context.WithCancelCause(context.WithoutCancel(ctx))
+	defer stopRequests(http.ErrServerClosed)
+	handler := muxWithMiddleware(router)
 	srv := &http.Server{
 		Addr:        settings.HTTPListenAddr(settings.Config.Http.ListenAddress, settings.Config.Http.Port),
-		Handler:     muxWithMiddleware(router),
+		Handler:     rejectDuringShutdown(ctx, handler),
+		BaseContext: func(net.Listener) context.Context { return requests },
 		ConnContext: settings.AttachConnContext,
 	}
 	listenAddress := settings.Config.Http.ListenAddress
@@ -176,23 +180,29 @@ func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
 		}
 	}()
 
-	// HTTP serves in its own goroutine. Wait for the retention worker to finish
-	// its current item before closing SQLite during shutdown.
-	state.RunFinderRetention(ctx)
+	retentionDone := make(chan struct{})
+	go func() {
+		defer close(retentionDone)
+		state.RunFinderRetention(ctx)
+	}()
+	<-ctx.Done()
 	logger.Info("Shutting down HTTP server...")
-	events.Shutdown()
-
-	if err := state.Close(); err != nil {
-		logger.Errorf("Failed to close state management: %v", err)
-	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Errorf("HTTP server forced to shut down: %v", err)
-	} else {
-		logger.Info("HTTP server shut down gracefully.")
+	if err := drainHTTPServer(shutdownCtx, srv, stopRequests); err != nil {
+		return fmt.Errorf("drain HTTP requests: %w", err)
 	}
+	events.Shutdown()
+	select {
+	case <-retentionDone:
+	case <-shutdownCtx.Done():
+		return fmt.Errorf("drain Finder retention: %w", shutdownCtx.Err())
+	}
+	if err := state.DrainFinderJobs(shutdownCtx); err != nil {
+		return fmt.Errorf("drain Finder jobs: %w", err)
+	}
+	logger.Info("HTTP server shut down gracefully.")
 
 	if settings.Config.Http.Socket != "" {
 		if err := os.Remove(settings.Config.Http.Socket); err != nil && !os.IsNotExist(err) {
@@ -200,5 +210,24 @@ func StartHttp(ctx context.Context, deps Deps, shutdownComplete chan struct{}) {
 		}
 	}
 
-	close(shutdownComplete)
+	return nil
+}
+
+func rejectDuringShutdown(service context.Context, handler http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if service.Err() != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		handler.ServeHTTP(w, r)
+	})
+}
+
+func drainHTTPServer(ctx context.Context, srv *http.Server, cancel context.CancelCauseFunc) error {
+	cancel(http.ErrServerClosed)
+	if err := srv.Shutdown(ctx); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	return nil
 }

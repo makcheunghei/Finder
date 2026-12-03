@@ -5,6 +5,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -815,6 +816,12 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 		return http.StatusForbidden, fmt.Errorf("access denied to path %s", path)
 	}
 
+	chunkOffsetStr := r.Header.Get("X-File-Chunk-Offset")
+	if d.Share.Hash != "" && !isDir && chunkOffsetStr != "" {
+		// The share handler may acknowledge an already committed final chunk.
+		return shareChunkUpload(w, r, d, source, path, fullIndexPath, realPath)
+	}
+
 	// Check for file/folder conflicts before creation
 	if stat, statErr := os.Stat(realPath); statErr == nil {
 		// Path exists, check for type conflicts
@@ -838,10 +845,12 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 		dirOpts := fileOpts
 		dirOpts.Path = fullIndexPath
 
-		err = files.WriteDirectory(mutationBound, dirOpts)
+		err = withCurrentShareUpload(d, r, source, fullIndexPath, realPath, 0, false, func() error {
+			return files.WriteDirectory(mutationBound, dirOpts)
+		})
 		if err != nil {
 			logger.Debugf("error writing directory: %v", err)
-			return ErrToStatus(err), err
+			return shareUploadErrorStatus(err), err
 		}
 
 		activity.RecordUpload(r, toActor(d), source, path, true)
@@ -849,7 +858,6 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 	}
 
 	// Handle Chunked Uploads
-	chunkOffsetStr := r.Header.Get("X-File-Chunk-Offset")
 	if chunkOffsetStr != "" {
 		var offset int64
 		offset, err = strconv.ParseInt(chunkOffsetStr, 10, 64)
@@ -1023,15 +1031,29 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 			}
 			// close file before moving
 			outFile.Close()
+			unlock, lockErr := beginFinderOrdinaryMutation()
+			if lockErr != nil {
+				// Preserve the preceding chunks so this chunk can be retried.
+				if f, openErr := os.OpenFile(tempFilePath, os.O_WRONLY, 0); openErr == nil {
+					abandonSession = !rollbackChunkForResume(f, tempFilePath, offset)
+					_ = f.Close()
+				} else {
+					_ = os.Remove(tempFilePath)
+				}
+				return http.StatusConflict, lockErr
+			}
 			// Move the completed file from the temp location to the final destination
 			err = files.MoveResource(false, source, source, tempFilePath, realPath)
 			if err != nil {
+				unlock()
 				logger.Debugf("could not move file from %v to %v: %v", tempFilePath, realPath, err)
 				abandonSession = false
 				return http.StatusInternalServerError, fmt.Errorf("could not move file from chunked folder to destination: %v", err)
 			}
 			reconcileSharesAfterMove(false, source, source, tempFilePath, realPath)
-			if commitErr := commitUploadQuotaAfterMove(quotaCtx); commitErr != nil {
+			commitErr := commitUploadQuotaAfterMove(quotaCtx)
+			unlock()
+			if commitErr != nil {
 				quotaReserved = false
 				abandonSession = false
 				return renderQuotaError(w, r, commitErr)
@@ -1058,7 +1080,7 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 		preview.DelThumbs(r.Context(), *fileInfo)
 	}
 
-	if !isContentUpload(r) {
+	if !isContentUpload(r) && d.Share.Hash == "" {
 		sessionID := newQuotaSessionID()
 		totalSize := r.ContentLength
 		hasSize := totalSize >= 0
@@ -1073,16 +1095,24 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 			return renderQuotaError(w, r, quotaErr)
 		}
 		quotaReserved = true
-		err = files.WriteFile(fileOpts.Source, mutationBound, fullIndexPath, r.Body)
+		err = legacyFinderStreamWrite(r.Body, func(input io.Reader) error {
+			if err := files.WriteFile(fileOpts.Source, mutationBound, fullIndexPath, input); err != nil {
+				return err
+			}
+			err := commitUploadQuotaAfterMove(quotaCtx)
+			quotaReserved = false
+			return err
+		})
 		if err != nil {
 			logger.Debugf("error writing file: %v", err)
+			if stderrors.Is(err, state.ErrFinderMutationBusy) {
+				return http.StatusConflict, err
+			}
+			if !quotaReserved {
+				return renderQuotaError(w, r, err)
+			}
 			return ErrToStatus(err), err
 		}
-		if commitErr := commitUploadQuotaAfterMove(quotaCtx); commitErr != nil {
-			quotaReserved = false
-			return renderQuotaError(w, r, commitErr)
-		}
-		quotaReserved = false
 		activity.RecordUpload(r, toActor(d), source, path, false)
 		return http.StatusOK, nil
 	}
@@ -1092,15 +1122,29 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 		logger.Debugf("%v", err)
 		return http.StatusBadRequest, err
 	}
+	if err := checkShareUploadSize(d.Share, totalSize, r.ContentLength); err != nil {
+		return shareUploadErrorStatus(err), err
+	}
+	if d.Share.Hash != "" && !hasTotalSize && r.ContentLength >= 0 {
+		totalSize, hasTotalSize = r.ContentLength, true
+	}
 
 	// Write to a temp file, verify size, then move into place so truncated
 	// uploads never leave a corrupt destination file.
-	if err = os.MkdirAll(filepath.Dir(realPath), fileutils.EffectiveDirPerm()); err != nil {
+	if err = makeFinderUploadParent(realPath); stderrors.Is(err, state.ErrFinderMutationBusy) {
+		return http.StatusConflict, err
+	} else if err != nil {
 		logger.Debugf("could not create parent directory: %v", err)
 		return http.StatusInternalServerError, fmt.Errorf("could not create parent directory: %v", err)
 	}
 
 	sessionID, sessionErr := parseUploadSession(r)
+	if d.Share.Hash != "" {
+		if r.Header.Get(uploadSessionHeader) == "" {
+			sessionErr = nil
+		}
+		sessionID = shareUploadSessionKey(d.Share.Hash, realPath, "single:"+newQuotaSessionID())
+	}
 	if sessionErr != nil {
 		logger.Debugf("%v", sessionErr)
 		return http.StatusBadRequest, sessionErr
@@ -1139,12 +1183,12 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 		return http.StatusInternalServerError, fmt.Errorf("could not open temp file: %v", err)
 	}
 
-	written, copyErr := io.Copy(outFile, r.Body)
+	written, copyErr := shareUploadBody(outFile, r, d.Share)
 	closeErr := outFile.Close()
 	if copyErr != nil {
 		_ = os.Remove(tempFilePath)
 		logger.Debugf("error writing file: %v", copyErr)
-		return ErrToStatus(copyErr), copyErr
+		return shareUploadErrorStatus(copyErr), copyErr
 	}
 	if closeErr != nil {
 		_ = os.Remove(tempFilePath)
@@ -1158,11 +1202,13 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 		return http.StatusBadRequest, err
 	}
 
-	err = files.MoveResource(false, source, source, tempFilePath, realPath)
+	err = withCurrentShareUpload(d, r, source, fullIndexPath, realPath, written, false, func() error {
+		return files.MoveResource(false, source, source, tempFilePath, realPath)
+	})
 	if err != nil {
 		_ = os.Remove(tempFilePath)
 		logger.Debugf("error writing file: %v", err)
-		return ErrToStatus(err), err
+		return shareUploadErrorStatus(err), err
 	}
 	reconcileSharesAfterMove(false, source, source, tempFilePath, realPath)
 	if commitErr := commitUploadQuotaAfterMove(quotaCtx); commitErr != nil {
@@ -1179,7 +1225,7 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 
 // publicUploadHandler processes file uploads to a public upload share.
 // @Summary Upload files to a public upload share
-// @Description Handles file and directory uploads to an upload-only public share. Supports chunked uploads, conflict resolution (override), and directory creation.
+// @Description Handles file and directory uploads to an upload-only public share. A canonical per-upload UUIDv4 or UUIDv7 enables 24-hour final-chunk acknowledgement replay while the committed version is current. Existing files return conflict when a matching receipt cannot be verified, including retries from legacy clients.
 // @Tags Resources
 // @Accept multipart/form-data
 // @Produce json
@@ -1187,6 +1233,7 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 // @Param path query string true "path within the share to upload to. Must be relative to share root."
 // @Param override query bool false "If true, overwrite existing files/folders. Defaults to false."
 // @Param action query string false "Upload action: 'override' to replace files, 'rename' to auto-rename"
+// @Param X-File-Upload-Session header string false "Stable per-upload session ID for chunks. Use one new UUIDv4 or UUIDv7 for each upload to enable final-chunk replay."
 // @Param file formData file true "File to upload"
 // @Success 200 {object} map[string]string "Upload successful"
 // @Failure 400 {object} map[string]string "Invalid request or parameters"
@@ -1197,11 +1244,15 @@ func ResourcePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (in
 // @Failure 501 {object} map[string]string "Uploading disabled for non-upload shares"
 // @Router /public/api/resources [post]
 func publicUploadHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, error) {
+	if shareUploadExpired(d.Share) {
+		return http.StatusForbidden, fmt.Errorf("share is expired")
+	}
 	if d.Share.ShareType != "upload" && !d.Share.AllowCreate {
 		return http.StatusForbidden, fmt.Errorf("uploading is disabled for this share")
 	}
 	q := r.URL.Query()
-	if !d.Share.AllowReplacements && (q.Get("action") == "override" || q.Get("override") == "true") {
+	if (!d.Share.AllowReplacements || (d.Share.MCPManaged && d.Share.ShareType == "upload")) &&
+		(q.Get("action") == "override" || q.Get("override") == "true") {
 		return http.StatusForbidden, fmt.Errorf("cannot overwrite files for this share")
 	}
 	sourceInfo, ok := settings.Config.Server.SourceMap[d.Share.SourcePath]
@@ -1302,7 +1353,7 @@ func resourcePutHandler(w http.ResponseWriter, r *http.Request, d *Context) (int
 // @Failure 500 {object} map[string]string "Internal server error"
 // @Router /public/api/resources [put]
 func publicPutHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, error) {
-	if !d.Share.AllowModify {
+	if !d.Share.AllowModify || shareUploadExpired(d.Share) || (d.Share.MCPManaged && d.Share.ShareType == "upload") {
 		return http.StatusForbidden, fmt.Errorf("edit permission not allowed for this share")
 	}
 	sourceName := d.Share.GetSourceName()
@@ -1367,7 +1418,12 @@ func ResourcePatchHandler(w http.ResponseWriter, r *http.Request, d *Context) (i
 		return http.StatusBadRequest, fmt.Errorf("invalid action: %s (must be copy, move, or rename)", req.Action)
 	}
 
+	unlock, err := beginFinderOrdinaryMutation()
+	if err != nil {
+		return http.StatusConflict, err
+	}
 	response, statusCode := performMoveCopy(r, d, req, "")
+	unlock()
 	return RenderJSON(w, r, response, statusCode)
 }
 
@@ -1798,6 +1854,9 @@ func publicPatchHandler(w http.ResponseWriter, r *http.Request, d *Context) (int
 	d.Data = req
 
 	status, err := ResourcePatchHandler(w, r, d)
+	if stderrors.Is(err, state.ErrFinderMutationBusy) {
+		return status, err
+	}
 	if err != nil {
 		logger.Errorf("public patch handler: error processing patch with error %v", err)
 		return http.StatusInternalServerError, fmt.Errorf("an error occurred while processing the request")

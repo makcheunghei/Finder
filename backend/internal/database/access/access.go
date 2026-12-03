@@ -413,7 +413,9 @@ func (s *Storage) DenyAll(sourcePath string, indexPath utils.IndexPath) error {
 
 // Permitted checks if a username is permitted for a given sourcePath and indexPath, recursively checking parent directories.
 func (s *Storage) Permitted(sourcePath string, indexPath utils.IndexPath, username string) bool {
-	indexPath = s.checkPathForSource(sourcePath, indexPath)
+	s.mux.RLock()
+	defer s.mux.RUnlock()
+	indexPath = s.checkPathForSourceNL(sourcePath, indexPath)
 	pathStr := indexPath.String()
 
 	// Get current version for the sourcePath
@@ -430,106 +432,57 @@ func (s *Storage) Permitted(sourcePath string, indexPath utils.IndexPath, userna
 	}
 
 	// Not in cache, compute, then cache it.
-	result := s.computePermitted(sourcePath, indexPath, username)
+	result := s.computePermittedNL(sourcePath, indexPath, username)
 
 	permissionCache.Set(permKey, result)
 	return result
 }
 
-func (s *Storage) computePermitted(sourcePath string, indexPath utils.IndexPath, username string) bool {
-	var rulesFound []*AccessRule
-
-	currentPath := checkPath(indexPath)
-	for {
-		rule, found := s.getRuleAtExactPath(sourcePath, currentPath)
-		if found {
-			rulesFound = append(rulesFound, rule)
+// computePermittedNL reads the complete rule hierarchy and group membership
+// under the caller's lock. The nearest specific rule takes precedence.
+func (s *Storage) computePermittedNL(sourcePath string, indexPath utils.IndexPath, username string) bool {
+	rules := s.AllRules[sourcePath]
+	denyAll := false
+	for current := checkPath(indexPath); ; current = current.Parent() {
+		if rule := rules[s.ruleKeyForNL(sourcePath, current)]; rule != nil {
+			if permitted, specific := s.evaluateRuleForUserNL(rule, username); specific {
+				return permitted
+			}
+			denyAll = denyAll || rule.DenyAll
 		}
-		if currentPath.IsRoot() {
+		if current.IsRoot() {
 			break
 		}
-		currentPath = currentPath.Parent()
 	}
-
-	// Now evaluate the rules, starting from the most specific (indexPath) to the least specific (root)
-	for _, rule := range rulesFound {
-		permitted, hasSpecificRule := s.evaluateRuleForUser(rule, username)
-		if hasSpecificRule {
-			return permitted
-		}
+	if denyAll {
+		return false
 	}
-
-	// No specific user or group rule found in the hierarchy.
-	// Check for any DenyAll rule in the path.
-	for _, rule := range rulesFound {
-		if rule.DenyAll {
-			return false
-		}
-	}
-
-	// No specific rules found anywhere in the path hierarchy.
-	// Fallback to the source's DenyByDefault setting.
 	sourceInfo, ok := settings.Config.Server.SourceMap[sourcePath]
 	if !ok {
 		logger.Errorf("source %s not found in config during access check", sourcePath)
 		return false
 	}
-
 	return !sourceInfo.Config.DenyByDefault
 }
 
-// getRuleAtExactPath is a helper to get a rule without the recursive logic.
-func (s *Storage) getRuleAtExactPath(sourcePath string, indexPath utils.IndexPath) (*AccessRule, bool) {
-	s.mux.RLock()
-	defer s.mux.RUnlock()
-	rulesBySource, ok := s.AllRules[sourcePath]
-	if !ok {
-		return nil, false
-	}
-	rule, ok := rulesBySource[s.ruleKeyForNL(sourcePath, indexPath)]
-	return rule, ok
-}
-
-// evaluateRuleForUser evaluates a single rule for a user and returns if a specific rule was found.
-func (s *Storage) evaluateRuleForUser(rule *AccessRule, username string) (permitted bool, hasSpecificRule bool) {
-	// Check user deny first
+func (s *Storage) evaluateRuleForUserNL(rule *AccessRule, username string) (permitted bool, specific bool) {
 	if _, found := rule.Deny.Users[username]; found {
 		return false, true
 	}
-
-	// Check group deny
 	for group := range rule.Deny.Groups {
-		if s.isUserInGroup(username, group) {
+		if _, member := s.Groups[group][username]; member {
 			return false, true
 		}
 	}
-
-	// Check user allow
 	if _, found := rule.Allow.Users[username]; found {
 		return true, true
 	}
-
-	// Check group allow
 	for group := range rule.Allow.Groups {
-		if s.isUserInGroup(username, group) {
+		if _, member := s.Groups[group][username]; member {
 			return true, true
 		}
 	}
-
-	// No specific rule for this user in this rule set.
 	return false, false
-}
-
-// isUserInGroup checks if a username is in a group.
-func (s *Storage) isUserInGroup(username, group string) bool {
-	s.mux.RLock()
-	defer s.mux.RUnlock()
-	users, ok := s.Groups[group]
-	if !ok {
-		return false
-	}
-	_, found := users[username]
-	return found
 }
 
 // GetRule retrieves a rule for a sourcePath and indexPath.

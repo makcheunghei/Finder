@@ -868,6 +868,9 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 			if rcv := recover(); rcv != nil {
 				method := r.Method
 				url := r.URL.String()
+				if r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/mcp/") {
+					url, rcv = r.URL.Path, "Finder MCP handler failed"
+				}
 				username := "unknown" // Default username
 
 				// Attempt to get username from ResponseWriterWrapper if it's set
@@ -907,7 +910,7 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 
 		// Existing logging logic for normal requests
 		fullURL := r.URL.Path
-		if r.URL.RawQuery != "" {
+		if r.URL.RawQuery != "" && r.URL.Path != "/mcp" && !strings.HasPrefix(r.URL.Path, "/mcp/") {
 			fullURL += "?" + r.URL.RawQuery
 		}
 		truncUser := wrappedWriter.User

@@ -70,13 +70,6 @@ func (s *Storage) checkPathForSourceNL(_ string, indexPath utils.IndexPath) util
 	return utils.IndexPathFromNormalized(strings.ToLower(p.String()), p.IsDir)
 }
 
-// checkPathForSource normalizes an index path for permission checks on a source.
-func (s *Storage) checkPathForSource(sourcePath string, indexPath utils.IndexPath) utils.IndexPath {
-	s.mux.RLock()
-	defer s.mux.RUnlock()
-	return s.checkPathForSourceNL(sourcePath, indexPath)
-}
-
 // StartupMigrateAccessRuleKeys lowercases existing rule keys in memory and SQL,
 // merging colliding paths. Idempotent when keys are already lowercase.
 func (s *Storage) StartupMigrateAccessRuleKeys() error {

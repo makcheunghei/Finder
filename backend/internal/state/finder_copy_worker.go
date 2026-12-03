@@ -101,8 +101,11 @@ func scopeRoot(e finderEntry) (*os.Root, string, error) {
 	root, err := os.OpenRoot(bound)
 	return root, rel, err
 }
-func planCopy(ctx context.Context, u *users.User, t CopyTarget, originalDestination string) (copyPlan, error) {
+func planCopy(ctx context.Context, u *users.User, kind string, t CopyTarget, originalDestination string) (copyPlan, error) {
 	var p copyPlan
+	if err := authorizeFinderJobTarget(ctx, kind, t); err != nil {
+		return p, err
+	}
 	if err := checkCopyTarget(u, t); err != nil {
 		return p, err
 	}
@@ -167,6 +170,12 @@ func planCopy(ctx context.Context, u *users.User, t CopyTarget, originalDestinat
 		if entryErr != nil {
 			return entryErr
 		}
+		if err := authorizeFinderJobTarget(ctx, kind, CopyTarget{
+			FromSource: t.FromSource, FromPath: path.Join(t.FromPath, filepath.ToSlash(rel)),
+			ToSource: t.ToSource, ToPath: path.Join(t.ToPath, filepath.ToSlash(rel)),
+		}); err != nil {
+			return err
+		}
 		for _, entry := range []finderEntry{p.from, p.to} {
 			requested := path.Join(entry.indexPath, filepath.ToSlash(rel))
 			physical := filepath.Join(entry.real, rel)
@@ -188,6 +197,22 @@ func planCopy(ctx context.Context, u *users.User, t CopyTarget, originalDestinat
 			node.Link, entryErr = root.Readlink(filepath.FromSlash(n))
 			if entryErr != nil {
 				return entryErr
+			}
+			if finderJobAuthorityFrom(ctx).ref != "" {
+				fromLink, err := finderJobLinkTarget(path.Join(t.FromPath, filepath.ToSlash(rel)), node.Link)
+				if err != nil {
+					return err
+				}
+				toLink, err := finderJobLinkTarget(path.Join(t.ToPath, filepath.ToSlash(rel)), node.Link)
+				if err != nil {
+					return err
+				}
+				if err := AuthorizeFinderJobPath(ctx, "read", t.FromSource, fromLink); err != nil {
+					return err
+				}
+				if err := AuthorizeFinderJobPath(ctx, "read", t.ToSource, toLink); err != nil {
+					return err
+				}
 			}
 		default:
 			return errCopyType
@@ -276,7 +301,15 @@ func recoverCopyPart(u *users.User, j CopyJob, i int, p copyPart) (bool, error) 
 	if e != nil {
 		return false, e
 	}
-	staged, e := os.Lstat(filepath.Join(dir, "item"))
+	return recoverCopyPartAt(u, j, i, p, filepath.Join(dir, "item"), true)
+}
+
+func recoverCopyPartAt(u *users.User, j CopyJob, i int, p copyPart, stagePath string, removeStageDir bool) (bool, error) {
+	if p.done || p.publish == "" {
+		return p.done, nil
+	}
+	t := transferTarget(j.targets[i], p)
+	staged, e := os.Lstat(stagePath)
 	if e == nil {
 		stageID, err := identity(staged)
 		if err != nil {
@@ -304,7 +337,9 @@ func recoverCopyPart(u *users.User, j CopyJob, i int, p copyPart) (bool, error) 
 			if err = finishCopyPart(j, i, to, fi.IsDir()); err != nil {
 				return false, err
 			}
-			_ = os.Remove(dir)
+			if removeStageDir {
+				_ = os.Remove(filepath.Dir(stagePath))
+			}
 			return true, nil
 		}
 	} else if !errors.Is(e, fs.ErrNotExist) {
@@ -395,6 +430,9 @@ type copyMeter struct {
 }
 
 func (m *copyMeter) flush(force bool) error {
+	if m.id == "" {
+		return nil
+	}
 	delta := time.Since(m.sample)
 	if !force && delta < 200*time.Millisecond {
 		return nil
@@ -432,6 +470,9 @@ func executeCopy(ctx context.Context, owner uint64, id string) error {
 		return context.Canceled
 	}
 	if j.State == "restarting" {
+		if e = authorizeFinderJob(ctx, j, "control"); e != nil {
+			return e
+		}
 		if e = cleanCopyParts(owner, j, true); e != nil {
 			return e
 		}
@@ -454,6 +495,11 @@ func executeCopy(ctx context.Context, owner uint64, id string) error {
 			return partErr
 		}
 		t = transferTarget(t, p)
+		if !p.done {
+			if partErr = authorizeFinderJobTarget(ctx, j.Kind, t); partErr != nil {
+				return partErr
+			}
+		}
 		p.done, partErr = recoverCopyPart(&u, j, i, p)
 		if partErr != nil {
 			return partErr
@@ -462,7 +508,7 @@ func executeCopy(ctx context.Context, owner uint64, id string) error {
 			if _, partErr = sqlDb.DB().Exec("UPDATE finder_copies SET current=? WHERE id=?", path.Base(t.FromPath), id); partErr != nil {
 				return partErr
 			}
-			plan, planErr := planCopy(ctx, &u, t, j.targets[i].ToPath)
+			plan, planErr := planCopy(ctx, &u, j.Kind, t, j.targets[i].ToPath)
 			if planErr != nil {
 				return planErr
 			}
@@ -508,7 +554,7 @@ func executeCopy(ctx context.Context, owner uint64, id string) error {
 		if decision.choice == "skip" {
 			continue
 		}
-		plan, e := planCopy(ctx, &u, target, j.targets[i].ToPath)
+		plan, e := planCopy(ctx, &u, j.Kind, target, j.targets[i].ToPath)
 		if e != nil {
 			return e
 		}
@@ -648,11 +694,15 @@ func writeCopyPart(ctx context.Context, u *users.User, j CopyJob, i int, t CopyT
 			return e
 		}
 	}
+	ctx, e = RefreshFinderJobAuthorization(ctx)
+	if e != nil {
+		return e
+	}
 	current, e := GetUserByID(u.ID)
 	if e != nil {
 		return ErrFinderPermission
 	}
-	final, e := planCopy(ctx, &current, t, j.targets[i].ToPath)
+	final, e := planCopy(ctx, &current, j.Kind, t, j.targets[i].ToPath)
 	if e != nil {
 		return e
 	}
@@ -707,8 +757,10 @@ func writeCopyPart(ctx context.Context, u *users.User, j CopyJob, i int, t CopyT
 	if e = checkMergeParents(t, part, &current); e != nil {
 		return e
 	}
-	if e = publishTransfer(&current, t, decision, func() error {
-		return fileutils.RenameExclusiveAt(int(stageFD.Fd()), "item", int(parent.Fd()), filepath.Base(rel))
+	if e = publishTransfer(ctx, &current, j.Kind, t, decision, func() error {
+		return finderCommitMutation(func() error {
+			return fileutils.RenameExclusiveAt(int(stageFD.Fd()), "item", int(parent.Fd()), filepath.Base(rel))
+		})
 	}); errors.Is(e, fs.ErrExist) || errors.Is(e, ErrFinderConflict) {
 		return errTransferExpanded
 	} else if e != nil {
@@ -716,6 +768,12 @@ func writeCopyPart(ctx context.Context, u *users.User, j CopyJob, i int, t CopyT
 	}
 	if e = parent.Sync(); e != nil {
 		return e
+	}
+	if j.Kind == "move" {
+		part.publish = entryID
+		if e = finishScopedCrossMove(ctx, &current, j, i, t, part); e != nil {
+			return e
+		}
 	}
 	if e = finishCopyPart(j, i, p.to, p.nodes[0].Mode.IsDir()); e != nil {
 		return e

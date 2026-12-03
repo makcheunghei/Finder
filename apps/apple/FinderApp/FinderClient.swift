@@ -478,6 +478,25 @@ import UIKit
     guard !retired, generation == sessionGeneration else { throw CancellationError() }
   }
 
+  func isMCPSession(_ account: NativeAccount, generation: UUID) -> Bool {
+    !retired && generation == sessionGeneration && activeAccount?.id == account.id
+      && base == account.server && profile?.username == account.username
+      && (expiresAt ?? .distantPast) > Date()
+  }
+
+  func sendMCP(
+    _ path: String, account: NativeAccount, generation: UUID, method: String = "GET",
+    json: [String: Any]? = nil
+  ) async throws -> Data {
+    try checkGeneration(generation)
+    guard isMCPSession(account, generation: generation) else { throw CancellationError() }
+    let data = try await send(
+      "finder/mcp/" + path, method: method, json: json,
+      headers: try NativeMCPRequest.headers(for: account))
+    guard isMCPSession(account, generation: generation) else { throw CancellationError() }
+    return data
+  }
+
   private func exchange(
     _ route: String, server: URL, bearer: String? = nil, method: String = "GET",
     query: [String: String] = [:], json: Any? = nil, bytes: Data? = nil,

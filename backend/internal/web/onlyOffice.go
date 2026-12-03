@@ -718,7 +718,9 @@ func processOnlyOfficeCallback(w http.ResponseWriter, r *http.Request, d *Contex
 		}
 		fullIndexPath := utils.JoinPathAsUnix(userScope, path)
 
-		writeErr := files.WriteFile(source, userScope, fullIndexPath, doc.Body)
+		writeErr := legacyFinderStreamWrite(doc.Body, func(input io.Reader) error {
+			return files.WriteFile(source, userScope, fullIndexPath, input)
+		})
 		if writeErr != nil {
 			logger.Errorf("OnlyOffice callback: failed to write updated document to path=%s: %v",
 				path, writeErr)

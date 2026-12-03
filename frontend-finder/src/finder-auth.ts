@@ -51,11 +51,15 @@ export function announceSession() {
 }
 
 export function watchSessions() {
+  const reload = () => {
+    window.dispatchEvent(new Event("finder-session-changing"));
+    window.location.reload();
+  };
   const changed = (event: StorageEvent) => {
-    if (event.key === changeKey) window.location.reload();
+    if (event.key === changeKey) reload();
   };
   const restored = (event: PageTransitionEvent) => {
-    if (event.persisted) window.location.reload();
+    if (event.persisted) reload();
   };
   window.addEventListener("storage", changed);
   window.addEventListener("pageshow", restored);

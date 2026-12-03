@@ -21,6 +21,18 @@ import { FinderWindow } from "./FinderWindow";
 const SharedPage = lazy(() =>
   import("./Share").then((m) => ({ default: m.SharedPage })),
 );
+
+function mcpOAuthReturn() {
+  const path = new URLSearchParams(location.search).get("mcpOAuthReturn");
+  if (!path?.startsWith("/mcp/oauth/authorize?") || path.includes("#")) return;
+  const target = new URL(path, location.origin);
+  if (
+    target.origin === location.origin &&
+    target.pathname === "/mcp/oauth/authorize"
+  )
+    return target.href;
+}
+
 function accessKey(user: User | null | undefined) {
   if (!user) return "";
   const p = user.permissions;
@@ -54,6 +66,10 @@ function App() {
   // document request. A same-origin API request can still see the session.
   const [user, setUser] = useState<User | null | undefined>(
     config.finderUser ?? undefined,
+  );
+  const [oauthReturn] = useState(mcpOAuthReturn);
+  const [openMCP, setOpenMCP] = useState(
+    () => new URLSearchParams(location.search).get("finderMCP") === "manage",
   );
   const [adding, setAdding] = useState<AccountLogin | null>(null);
   useEffect(() => {
@@ -118,6 +134,17 @@ function App() {
   }, [hash, bootstrap]);
   const signedIn = !!user;
   useEffect(() => {
+    if (!signedIn || fatal || hash || adding) return;
+    if (oauthReturn) {
+      location.replace(oauthReturn);
+    } else if (openMCP) {
+      const entry = new URL(location.href);
+      entry.searchParams.delete("finderMCP");
+      history.replaceState(history.state, "", entry);
+      setOpenMCP(false);
+    }
+  }, [signedIn, fatal, hash, adding, oauthReturn, openMCP]);
+  useEffect(() => {
     if (!signedIn || hash || adding) return;
     const foreground = () => {
       if (!document.hidden) void bootstrap(true);
@@ -178,7 +205,10 @@ function App() {
         }}
       />
     );
-  if (!user || !visibleUser) return <Login done={bootstrap} />;
+  if (!user || !visibleUser)
+    return <Login done={bootstrap} mcpOAuth={!!oauthReturn} />;
+  if (oauthReturn)
+    return <div className="empty" role="status">開啟 OAuth 授權⋯</div>;
   return (
     <div
       className="finder-session-workspace"
@@ -188,6 +218,7 @@ function App() {
       <FinderWindow
         key={accessKey(user)}
         user={visibleUser}
+        openMCP={openMCP}
         onSessionChanged={bootstrap}
         logout={async () => {
           await request("auth/logout", { method: "POST" });

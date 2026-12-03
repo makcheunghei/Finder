@@ -1,6 +1,7 @@
 package state
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -346,6 +347,10 @@ func checkPurgeDevice(t FinderTrashItem) error {
 // Called before serving HTTP and before retrying an interrupted request. When
 // identity is ambiguous, preserve the intent and both files for later recovery.
 func reconcileTrash(t FinderTrashItem) error {
+	return reconcileTrashWithAuthority(t, false)
+}
+
+func reconcileTrashWithAuthority(t FinderTrashItem, scoped bool) error {
 	if !trashSourceAvailable(t) {
 		return ErrFinderOffline
 	}
@@ -393,6 +398,15 @@ func reconcileTrash(t FinderTrashItem) error {
 			return finishFinderPurge(t)
 		}
 		if inVault {
+			if !scoped {
+				protected, err := finderPurgeAwaitingAuthorization(t.ID)
+				if err != nil {
+					return err
+				}
+				if protected {
+					return ErrFinderOffline
+				}
+			}
 			if err = checkPurgeDevice(t); err != nil {
 				return err
 			}
@@ -405,6 +419,9 @@ func reconcileTrash(t FinderTrashItem) error {
 }
 
 func RecoverFinderTrash() error {
+	if err := ensureFinderJobAuthority(); err != nil {
+		return err
+	}
 	finderOps.Lock()
 	defer finderOps.Unlock()
 	rows, err := sqlDb.DB().Query("SELECT " + trashColumns + " FROM finder_trash WHERE state IN ('moving','restoring','purging')")
@@ -442,6 +459,10 @@ func FinderTrashPut(user *users.User, id, source, raw, shareHash string) (Finder
 	return finderTrashPutChecked(user, id, source, raw, shareHash, "")
 }
 func finderTrashPutChecked(user *users.User, id, source, raw, shareHash, guard string) (FinderTrashItem, error) {
+	return finderTrashPutForJob(context.Background(), user, id, source, raw, shareHash, guard)
+}
+
+func finderTrashPutForJob(ctx context.Context, user *users.User, id, source, raw, shareHash, guard string) (FinderTrashItem, error) {
 	existing, err := getTrash(id)
 	if err == nil {
 		if !existing.allowed(user) || existing.Source != source || existing.Path != raw {
@@ -474,6 +495,9 @@ func finderTrashPutChecked(user *users.User, id, source, raw, shareHash, guard s
 	}
 	dev, ino, err := finderIdentity(fi)
 	if err != nil {
+		return FinderTrashItem{}, err
+	}
+	if err := authorizeFinderJobTree(ctx, source, raw, e.real, "delete"); err != nil {
 		return FinderTrashItem{}, err
 	}
 	subtrees := make(map[string]int64)
@@ -509,7 +533,10 @@ func finderTrashPutChecked(user *users.User, id, source, raw, shareHash, guard s
 			return FinderTrashItem{}, errors.Join(errJobChanged, er, clean)
 		}
 	}
-	if err = fileutils.RenameExclusive(e.real, t.Vault); err != nil {
+	if err = AuthorizeFinderJobPath(ctx, "delete-tree", source, raw); err == nil {
+		err = renameFinderTrashEntry(e, t.Vault, false)
+	}
+	if err != nil {
 		_, clearErr := sqlDb.DB().Exec("DELETE FROM finder_trash WHERE id=? AND state='moving'", id)
 		return FinderTrashItem{}, errors.Join(err, clearErr)
 	}
@@ -548,6 +575,10 @@ func FinderLegacyDelete(user *users.User, source, bound, indexPath, shareHash st
 }
 
 func FinderTrashRestore(user *users.User, id, dest string) (string, string, error) {
+	return finderTrashRestore(context.Background(), user, id, dest)
+}
+
+func finderTrashRestore(ctx context.Context, user *users.User, id, dest string) (string, string, error) {
 	t, err := getTrash(id)
 	if err != nil {
 		return "", "", err
@@ -594,6 +625,15 @@ func FinderTrashRestore(user *users.User, id, dest string) (string, string, erro
 	if _, err = treeSizeAndAccess(e, user, t.Vault, nil); err != nil {
 		return "", "", err
 	}
+	if err := AuthorizeFinderJobPath(ctx, "read-tree", t.Source, t.Path); err != nil {
+		return "", "", err
+	}
+	if err := authorizeFinderJobTree(ctx, t.Source, dest, t.Vault, "create"); err != nil {
+		return "", "", err
+	}
+	if err := authorizeFinderJobLinks(ctx, t.Source, dest, t.Vault); err != nil {
+		return "", "", err
+	}
 	adjustments, err := prepareFinderRestore(user, t, e)
 	if err != nil {
 		return "", "", err
@@ -604,7 +644,13 @@ func FinderTrashRestore(user *users.User, id, dest string) (string, string, erro
 	if err != nil {
 		return "", "", err
 	}
-	if err = fileutils.RenameExclusive(t.Vault, e.real); err != nil {
+	if err = AuthorizeFinderJobPath(ctx, "read-tree", t.Source, t.Path); err == nil {
+		err = AuthorizeFinderJobPath(ctx, "create-tree", t.Source, dest)
+	}
+	if err == nil {
+		err = renameFinderTrashEntry(e, t.Vault, true)
+	}
+	if err != nil {
 		_, clearErr := sqlDb.DB().Exec("UPDATE finder_trash SET state='trashed' WHERE id=?", id)
 		if errors.Is(err, fs.ErrExist) {
 			err = ErrFinderConflict
@@ -619,6 +665,10 @@ func FinderTrashRestore(user *users.User, id, dest string) (string, string, erro
 }
 
 func FinderTrashPurge(user *users.User, id string) error {
+	return finderTrashPurge(context.Background(), user, id, "")
+}
+
+func finderTrashPurge(ctx context.Context, user *users.User, id, guard string) error {
 	finderOps.Lock()
 	defer finderOps.Unlock()
 	t, err := getTrash(id)
@@ -637,7 +687,16 @@ func FinderTrashPurge(user *users.User, id string) error {
 		return nil
 	}
 	if t.State == "purging" {
-		return reconcileTrash(t)
+		if finderJobAuthorityFrom(ctx).ref == "" {
+			return reconcileTrash(t)
+		}
+		if err := AuthorizeFinderJobPath(ctx, "purge-tree", t.Source, t.Path); err != nil {
+			return err
+		}
+		if err := AuthorizeFinderJobPath(ctx, "delete-tree", t.Source, t.Path); err != nil {
+			return err
+		}
+		return reconcileTrashWithAuthority(t, true)
 	}
 	if t.State != "trashed" {
 		return sql.ErrNoRows
@@ -656,7 +715,16 @@ func FinderTrashPurge(user *users.User, id string) error {
 	if _, err = treeSizeAndAccess(entry, user, t.Vault, nil); err != nil {
 		return err
 	}
-	return claimFinderPurge(t, false)
+	if guard != "" {
+		current, err := finderPurgeTargetSnapshot(ctx, t)
+		if err != nil {
+			return err
+		}
+		if current != guard {
+			return errJobChanged
+		}
+	}
+	return claimFinderPurgeForJob(ctx, t, false)
 }
 
 // Persist the quota changes and completion marker together before changing the
@@ -756,4 +824,31 @@ func FinderRequest(owner uint64, id, operation string, input any, work func() (i
 		return 0, nil, err
 	}
 	return status, response, nil
+}
+
+func renameFinderTrashEntry(entry finderEntry, vault string, restore bool) error {
+	root, relative, err := scopeRoot(entry)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	parent, err := root.Open(filepath.Dir(relative))
+	if err != nil {
+		return err
+	}
+	defer parent.Close()
+	vaultParent, err := os.Open(filepath.Dir(vault))
+	if err != nil {
+		return err
+	}
+	defer vaultParent.Close()
+	from, fromName := int(parent.Fd()), filepath.Base(relative)
+	to, toName := int(vaultParent.Fd()), filepath.Base(vault)
+	if restore {
+		from, to = to, from
+		fromName, toName = toName, fromName
+	}
+	return finderCommitMutation(func() error {
+		return fileutils.RenameExclusiveAt(from, fromName, to, toName)
+	})
 }

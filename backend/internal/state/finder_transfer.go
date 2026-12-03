@@ -42,11 +42,29 @@ type transferDecision struct{ token, binding, choice string }
 // Decisions are owner-scoped and bound to this particular source and incumbent.
 // A delayed click on a different device cannot answer the next conflict.
 func ResolveFinderConflict(u *users.User, id string, req TransferResolution) (CopyJob, error) {
+	return ResolveFinderMCPConflict(context.Background(), u, "", id, req)
+}
+
+func ResolveFinderMCPConflict(ctx context.Context, u *users.User, ref, id string, req TransferResolution) (CopyJob, error) {
+	ctx, prior, next, err := finderJobControlAuthority(ctx, u.ID, id, ref)
+	if err != nil {
+		return CopyJob{}, err
+	}
 	copyWorkers.Lock()
 	defer copyWorkers.Unlock()
 	j, e := getCopy(u.ID, id)
 	if e != nil {
 		return j, e
+	}
+	if e := validateFinderJobControlAuthority(ctx, u.ID, j, prior, next); e != nil {
+		return j, e
+	}
+	if req.Choice == "replace" && j.Conflict != nil {
+		for _, op := range []string{"modify-tree", "delete-tree"} {
+			if err := AuthorizeFinderJobPath(ctx, op, j.Conflict.Source, j.Conflict.Path); err != nil {
+				return j, err
+			}
+		}
 	}
 	tx, e := sqlDb.DB().Begin()
 	if e != nil {
@@ -81,6 +99,9 @@ func ResolveFinderConflict(u *users.User, id string, req TransferResolution) (Co
 		if _, e = tx.Exec("INSERT OR REPLACE INTO finder_transfer_rules(job,family,choice) VALUES(?,?,?)", id, family, req.Choice); e != nil {
 			return j, e
 		}
+	}
+	if e = next.save(tx, id); e != nil {
+		return j, e
 	}
 	if _, e = tx.Exec("UPDATE finder_copies SET state='queued',reason='',restart=0,updated=? WHERE id=?", time.Now().UnixMilli(), id); e != nil {
 		return j, e
@@ -168,6 +189,9 @@ func transferTarget(t CopyTarget, p copyPart) CopyTarget {
 // job and a source/destination type pair.
 func prepareTransfer(ctx context.Context, u *users.User, j CopyJob, i int, t CopyTarget, part copyPart) (CopyTarget, transferDecision, error) {
 	var decision transferDecision
+	if e := authorizeFinderJobTarget(ctx, j.Kind, t); e != nil {
+		return t, decision, e
+	}
 	if e := checkMergeParents(t, part, u); e != nil {
 		return t, decision, e
 	}
@@ -211,11 +235,27 @@ func prepareTransfer(ctx context.Context, u *users.User, j CopyJob, i int, t Cop
 	if e != nil {
 		return t, decision, e
 	}
+	t, decision, err := chooseFinderTransfer(ctx, u, j, i, t, part, binding, family)
+	if err != nil {
+		return t, decision, err
+	}
+	switch decision.choice {
+	case "skip", "merge":
+		err = expandOrSkip(ctx, u, j, i, t, part, from, to, decision.choice, binding)
+	}
+	return t, decision, err
+}
+
+func chooseFinderTransfer(ctx context.Context, u *users.User, j CopyJob, i int, t CopyTarget, part copyPart, binding, family string) (CopyTarget, transferDecision, error) {
+	var decision transferDecision
+	var e error
 	choices := []string{"keepBoth", "skip"}
-	if family == "directory/directory" {
+	if family == "directory/directory" && j.Kind != "archive" {
 		choices = append([]string{"merge"}, choices...)
 	}
-	if writeRights(u, t.ToSource, "delete") == nil && writeRights(u, t.ToSource, "modify") == nil {
+	if writeRights(u, t.ToSource, "delete") == nil && writeRights(u, t.ToSource, "modify") == nil &&
+		AuthorizeFinderJobPath(ctx, "delete-tree", t.ToSource, t.ToPath) == nil &&
+		AuthorizeFinderJobPath(ctx, "modify-tree", t.ToSource, t.ToPath) == nil {
 		choices = append(choices, "replace")
 	}
 	var oldBinding string
@@ -227,12 +267,19 @@ func prepareTransfer(ctx context.Context, u *users.User, j CopyJob, i int, t Cop
 		decision.token = uuid.NewString()
 		decision.choice = ""
 		if oldBinding == "" {
-			if family == "directory/directory" && part.parent >= 0 {
+			if family == "directory/directory" && part.parent >= 0 && finderJobAuthorityFrom(ctx).ref == "" && t.ConflictPolicy == "" {
 				decision.choice = "merge"
 			} else {
 				e = sqlDb.DB().QueryRow("SELECT choice FROM finder_transfer_rules WHERE job=? AND family=?", j.ID, family).Scan(&decision.choice)
 				if e != nil && !errors.Is(e, sql.ErrNoRows) {
 					return t, decision, e
+				}
+				if errors.Is(e, sql.ErrNoRows) {
+					policy := finderJobAuthorityFrom(ctx).policy
+					if policy == "" {
+						policy = t.ConflictPolicy
+					}
+					decision.choice = finderJobPolicyChoice(policy, family)
 				}
 			}
 		}
@@ -249,25 +296,21 @@ func prepareTransfer(ctx context.Context, u *users.User, j CopyJob, i int, t Cop
 	if !slices.Contains(choices, decision.choice) {
 		return t, decision, ErrFinderConflict
 	}
-	switch decision.choice {
-	case "keepBoth":
-		// Always number relative to the requested name, including a race on a previous alternate.
+	if decision.choice == "keepBoth" {
 		alternate := j.targets[i]
 		alternate.Directory = strings.HasPrefix(family, "directory/")
-		name, nameErr := createName(u, alternate)
-		if nameErr != nil {
-			return t, decision, nameErr
+		name, err := createName(u, alternate)
+		if err != nil {
+			return t, decision, err
 		}
-		_, e = sqlDb.DB().Exec("INSERT INTO finder_transfer_parts(job,ordinal,destination) VALUES(?,?,?) ON CONFLICT(job,ordinal) DO UPDATE SET destination=excluded.destination", j.ID, i, name)
 		t.ToPath = name
-		return t, decision, e
-	case "skip", "merge":
-		e = expandOrSkip(ctx, u, j, i, t, part, from, to, decision.choice, binding)
-		return t, decision, e
-	case "replace":
-		return t, decision, nil
+		if err = authorizeFinderJobTarget(ctx, j.Kind, t); err != nil {
+			return t, decision, err
+		}
+		_, err = sqlDb.DB().Exec("INSERT INTO finder_transfer_parts(job,ordinal,destination) VALUES(?,?,?) ON CONFLICT(job,ordinal) DO UPDATE SET destination=excluded.destination", j.ID, i, name)
+		return t, decision, err
 	}
-	return t, decision, ErrCopyAction
+	return t, decision, nil
 }
 
 func expandOrSkip(ctx context.Context, u *users.User, j CopyJob, i int, t CopyTarget, p copyPart, from, to finderEntry, choice, binding string) error {
@@ -303,6 +346,9 @@ func expandOrSkip(ctx context.Context, u *users.User, j CopyJob, i int, t CopyTa
 				return e
 			}
 			c := CopyTarget{FromSource: t.FromSource, ToSource: t.ToSource, FromPath: path.Join(t.FromPath, entry.Name()), ToPath: path.Join(t.ToPath, entry.Name())}
+			if e := authorizeFinderJobTarget(ctx, j.Kind, c); e != nil {
+				return e
+			}
 			src, e := jobEntry(u, c.FromSource, c.FromPath)
 			if e != nil {
 				return e
@@ -401,16 +447,23 @@ func expandOrSkip(ctx context.Context, u *users.User, j CopyJob, i int, t CopyTa
 	return nil
 }
 
-func publishTransfer(u *users.User, t CopyTarget, decision transferDecision, run func() error) error {
+func publishTransfer(ctx context.Context, u *users.User, kind string, t CopyTarget, decision transferDecision, run func() error) error {
+	if err := authorizeFinderJobTarget(ctx, kind, t); err != nil {
+		return err
+	}
 	if decision.choice != "replace" {
 		return run()
 	}
-	finderOps.Lock()
-	defer finderOps.Unlock()
 	from, e := jobEntry(u, t.FromSource, t.FromPath)
 	if e != nil {
 		return e
 	}
+	return publishFinderReplacement(ctx, u, kind, t, from, decision, run)
+}
+
+func publishFinderReplacement(ctx context.Context, u *users.User, kind string, t CopyTarget, from finderEntry, decision transferDecision, run func() error) error {
+	finderOps.Lock()
+	defer finderOps.Unlock()
 	to, e := jobEntry(u, t.ToSource, t.ToPath)
 	if e != nil {
 		return e
@@ -442,10 +495,16 @@ func publishTransfer(u *users.User, t CopyTarget, decision transferDecision, run
 	} else if !errors.Is(e, sql.ErrNoRows) {
 		return e
 	}
-	if _, e = finderTrashPutChecked(u, tid, t.ToSource, t.ToPath, "", guard); e != nil {
+	if e = AuthorizeFinderJobPath(ctx, "modify-tree", t.ToSource, t.ToPath); e != nil {
 		return e
 	}
-	if e = run(); e != nil {
+	if _, e = finderTrashPutForJob(ctx, u, tid, t.ToSource, t.ToPath, "", guard); e != nil {
+		return e
+	}
+	if e = authorizeFinderJobTarget(ctx, kind, t); e == nil {
+		e = run()
+	}
+	if e != nil {
 		// A concurrent creator wins an exclusive rename. In that case the old
 		// occupant remains available in the owner's bin.
 		if _, statErr := os.Lstat(to.real); errors.Is(statErr, fs.ErrNotExist) {
@@ -461,7 +520,7 @@ func publishTransfer(u *users.User, t CopyTarget, decision transferDecision, run
 // Reconcile cancellation in the crash window between parking the incumbent and
 // exclusive publication. Leave an already published or externally replaced item alone.
 func restoreUnpublishedReplacement(owner uint64, j CopyJob) error {
-	if j.Kind != "copy" && j.Kind != "move" {
+	if j.Kind != "copy" && j.Kind != "move" && j.Kind != "archive" && j.Kind != "extract" {
 		return nil
 	}
 	var ordinal int
@@ -514,12 +573,22 @@ func restoreUnpublishedReplacement(owner uint64, j CopyJob) error {
 	if _, e = os.Lstat(to.real); !errors.Is(e, fs.ErrNotExist) {
 		return e
 	}
-	if j.Kind == "copy" {
+	if j.Kind != "move" {
 		dir, dirErr := partDir(t, j.ID, ordinal)
 		if dirErr != nil {
 			return dirErr
 		}
-		if _, e = os.Lstat(filepath.Join(dir, "item")); errors.Is(e, fs.ErrNotExist) {
+		staged := filepath.Join(dir, "item")
+		if j.Kind == "extract" {
+			mapped, useMapped, err := generatedArchiveStage(j, ordinal, t)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			if useMapped {
+				staged = mapped
+			}
+		}
+		if _, e = os.Lstat(staged); errors.Is(e, fs.ErrNotExist) {
 			return nil
 		} else if e != nil {
 			return e
@@ -608,7 +677,14 @@ func finishMovedDirectories(ctx context.Context, u *users.User, j CopyJob) error
 		if e = ctx.Err(); e != nil {
 			return e
 		}
+		ctx, e = RefreshFinderJobAuthorization(ctx)
+		if e != nil {
+			return e
+		}
 		t := j.targets[m.i]
+		if e = authorizeFinderJobTarget(ctx, "move", t); e != nil {
+			return e
+		}
 		if e = writeRights(u, t.FromSource, "modify"); e != nil {
 			return e
 		}
@@ -630,7 +706,7 @@ func finishMovedDirectories(ctx context.Context, u *users.User, j CopyJob) error
 		if !st.IsDir() || got != m.id {
 			return errJobChanged
 		}
-		if e = removeMergedDirectory(src, m.id); errors.Is(e, syscall.ENOTEMPTY) || errors.Is(e, syscall.EEXIST) {
+		if e = finderCommitMutation(func() error { return removeMergedDirectory(src, m.id) }); errors.Is(e, syscall.ENOTEMPTY) || errors.Is(e, syscall.EEXIST) {
 			continue
 		} else if e != nil {
 			return e

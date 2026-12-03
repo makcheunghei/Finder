@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"errors"
-	"fmt"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/adapters/fs/files"
 	"net/http"
 	"os"
@@ -15,7 +14,6 @@ import (
 	"github.com/gtsteffaniak/filebrowser/backend/internal/state"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
 	"github.com/gtsteffaniak/filebrowser/backend/pkg/indexing"
-	"github.com/gtsteffaniak/filebrowser/backend/pkg/settings"
 )
 
 func jobReply(w http.ResponseWriter, r *http.Request, v any, e error, status int) (int, error) {
@@ -101,18 +99,6 @@ func finderJobUpload(w http.ResponseWriter, r *http.Request, d *Context) (int, e
 	return jobReply(w, r, value, e, 200)
 }
 
-type cancellableWriter struct {
-	ctx  context.Context
-	file *os.File
-}
-
-func (w cancellableWriter) Write(p []byte) (int, error) {
-	if e := w.ctx.Err(); e != nil {
-		return 0, e
-	}
-	return w.file.Write(p)
-}
-
 // The job runner supplies a fresh principal and private output. Existing move,
 // access-rule, archive-encoding and extraction code serves both API versions.
 func ExecuteFinderFileJob(ctx context.Context, u *users.User, kind string, t state.CopyTarget, stage, session string) error {
@@ -179,86 +165,10 @@ func ExecuteFinderFileJob(ctx context.Context, u *users.User, kind string, t sta
 		}
 		return &state.JobFailure{Code: 422, Message: "未能搬移項目，請核對來源、目的地及可用空間。"}
 	}
-	from := indexing.GetIndex(t.FromSource)
-	if from == nil {
-		return state.ErrFinderPermission
+	if kind == "archive" || kind == "extract" {
+		return executeFinderArchiveJob(ctx, u, kind, t, stage, session)
 	}
-	scope, e := u.GetScopeForSourceName(t.FromSource)
-	if e != nil {
-		return state.ErrFinderPermission
-	}
-	limit := int64(settings.Config.Server.MaxArchiveSizeGB) * 1024 * 1024 * 1024
-	if kind == "archive" {
-		files := make([]string, 0, len(t.Paths))
-		for _, p := range t.Paths {
-			full := utils.JoinScopedIndexPath(scope, p)
-			if _, _, e = from.GetRealPathScoped(scope, full); e != nil {
-				return state.ErrFinderPermission
-			}
-			files = append(files, full)
-		}
-		if limit > 0 {
-			size, sizeErr := computeArchiveSize(t.FromSource, files, d)
-			if sizeErr != nil {
-				return sizeErr
-			}
-			if size > limit {
-				return &state.JobFailure{Code: 413, Message: "封存超過伺服器允許的容量。"}
-			}
-		}
-		file, openErr := os.OpenFile(stage, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-		if openErr != nil {
-			return openErr
-		}
-		e = createZip(d, t.FromSource, cancellableWriter{ctx, file}, files...)
-		if e == nil {
-			e = file.Sync()
-		}
-		return errors.Join(e, file.Close())
-	}
-	if kind != "extract" {
-		return state.ErrFinderPath
-	}
-	real, _, e := from.GetRealPathScoped(scope, utils.JoinScopedIndexPath(scope, t.FromPath))
-	if e != nil {
-		return state.ErrFinderPermission
-	}
-	st, e := os.Stat(real)
-	if e != nil {
-		return e
-	}
-	if limit > 0 && st.Size() > limit {
-		return &state.JobFailure{Code: 413, Message: "封存超過伺服器允許的容量。"}
-	}
-	if e = os.Mkdir(stage, 0755); e != nil {
-		return e
-	}
-	dst := indexing.GetIndex(t.ToSource)
-	dstScope, e := u.GetScopeForSourceName(t.ToSource)
-	if e != nil || dst == nil {
-		return state.ErrFinderPermission
-	}
-	perms, e := u.FilePermsForSourceName(t.ToSource)
-	if e != nil {
-		return state.ErrFinderPermission
-	}
-	policy := &extractAccessPolicy{idx: dst, destRealRoot: stage, destIndexPrefix: utils.JoinScopedIndexPath(dstScope, t.ToPath), username: u.Username, perms: perms}
-	lower := strings.ToLower(t.FromPath)
-	switch {
-	case strings.HasSuffix(lower, ".zip"):
-		e = extractZipWithEncoding(real, stage, "", policy)
-	case strings.HasSuffix(lower, ".tgz") || strings.HasSuffix(lower, ".tar.gz"):
-		e = extractTarGz(real, stage, policy)
-	default:
-		return &state.JobFailure{Code: 400, Message: "請選擇 ZIP 或 TAR.GZ 封存。"}
-	}
-	if errors.Is(e, errExtractAccessDenied) {
-		return state.ErrFinderPermission
-	}
-	if e != nil {
-		return &state.JobFailure{Code: 422, Message: fmt.Sprintf("無法解開封存「%s」，請核對檔案格式及內容。", st.Name())}
-	}
-	return nil
+	return state.ErrFinderPath
 }
 
 func finderJobItems(w http.ResponseWriter, r *http.Request, d *Context) (int, error) {

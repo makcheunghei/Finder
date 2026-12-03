@@ -120,10 +120,12 @@ export function FinderWindow({
   user,
   logout,
   onSessionChanged,
+  openMCP = false,
 }: {
   user: User;
   logout: () => Promise<void>;
   onSessionChanged: () => void | Promise<void>;
+  openMCP?: boolean;
 }) {
   const {
     tabs,
@@ -184,9 +186,9 @@ export function FinderWindow({
   const [activeDocument, setActiveDocument] = useState<string | null>(null);
   const [switchingSession, setSwitchingSession] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
-  const [accountPanel, setAccountPanel] = useState<"帳號" | "設定" | null>(
-    null,
-  );
+  const [accountPanel, setAccountPanel] = useState<
+    "帳號" | "設定" | "MCP" | null
+  >(openMCP ? "MCP" : null);
   const [clipboard, setClipboard] = useState<FileRef[]>([]);
   const typed = useRef({ time: 0, text: "" });
   const cancelPointerDrag = useRef<(() => void) | null>(null);
@@ -1947,10 +1949,11 @@ export function FinderWindow({
           toggleHidden={toggleHidden}
         />
       )}
-      {accountPanel === "帳號" && (
+      {(accountPanel === "帳號" || accountPanel === "MCP") && (
         <AccountSheet close={closeAccountPanel}>
           <WebAccountPanel
             user={user}
+            openMCP={accountPanel === "MCP"}
             onSessionChanged={async () => {
               delete window.finderFirstDirectory;
               history.replaceState(null, "", base);

@@ -292,6 +292,11 @@ func archiveCreateHandler(w http.ResponseWriter, r *http.Request, d *Context) (i
 	if !state.AccessPermittedAtRealPath(idxTo, d.User.Username, destFileReal, false) {
 		return http.StatusForbidden, fmt.Errorf("access denied to destination %s", req.Destination)
 	}
+	unlock, lockErr := beginFinderOrdinaryMutation()
+	if lockErr != nil {
+		return http.StatusConflict, lockErr
+	}
+	defer unlock()
 	if err = os.MkdirAll(filepath.Dir(destFileReal), fileutils.EffectiveDirPerm()); err != nil {
 		return http.StatusInternalServerError, fmt.Errorf("cannot create destination parent directory: %v", err)
 	}
@@ -429,6 +434,11 @@ func unarchiveHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 		req.ToSource = req.FromSource
 	}
 	if !req.Preview {
+		unlock, lockErr := beginFinderOrdinaryMutation()
+		if lockErr != nil {
+			return http.StatusConflict, lockErr
+		}
+		defer unlock()
 		if status, roErr := denyIfSourceReadOnly(req.ToSource); roErr != nil {
 			return status, roErr
 		}

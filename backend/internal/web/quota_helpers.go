@@ -5,7 +5,6 @@ package web
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -106,6 +105,9 @@ func sanitizePutFinalizeError(err error) (int, error) {
 	if err == nil {
 		return http.StatusOK, nil
 	}
+	if errors.Is(err, state.ErrFinderMutationBusy) {
+		return http.StatusConflict, err
+	}
 	if strings.Contains(err.Error(), "upload incomplete") {
 		return http.StatusBadRequest, errPutIncompleteUpload
 	}
@@ -185,6 +187,9 @@ func putResourceWithQuota(w http.ResponseWriter, r *http.Request, d *Context, so
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
+	if err := checkShareUploadSize(d.Share, totalSize, r.ContentLength); err != nil {
+		return shareUploadErrorStatus(err), err
+	}
 
 	sessionID := newQuotaSessionID()
 	quotaCtx := uploadQuotaContext(d, sourceName, fullIndexPath, realPath, r, sessionID, totalSize, hasTotalSize)
@@ -200,8 +205,8 @@ func putResourceWithQuota(w http.ResponseWriter, r *http.Request, d *Context, so
 	}
 	quotaReserved = true
 
-	if err = os.MkdirAll(filepath.Dir(realPath), fileutils.EffectiveDirPerm()); err != nil {
-		return sanitizePutWriteError(err)
+	if err = makeFinderUploadParent(realPath); err != nil {
+		return sanitizePutFinalizeError(err)
 	}
 
 	tempFilePath := uploadTempPath(realPath, sessionID)
@@ -210,10 +215,13 @@ func putResourceWithQuota(w http.ResponseWriter, r *http.Request, d *Context, so
 		return sanitizePutWriteError(err)
 	}
 
-	written, copyErr := io.Copy(outFile, r.Body)
+	written, copyErr := shareUploadBody(outFile, r, d.Share)
 	closeErr := outFile.Close()
 	if copyErr != nil {
 		_ = os.Remove(tempFilePath)
+		if errors.Is(copyErr, errShareUploadSize) {
+			return shareUploadErrorStatus(copyErr), copyErr
+		}
 		return sanitizePutWriteError(copyErr)
 	}
 	if closeErr != nil {
@@ -221,10 +229,20 @@ func putResourceWithQuota(w http.ResponseWriter, r *http.Request, d *Context, so
 		return sanitizePutWriteError(closeErr)
 	}
 
-	stillReserved, finalizeErr := finalizeQuotaPut(quotaCtx, tempFilePath, realPath, sourceName, written, totalSize, hasTotalSize, r.ContentLength)
+	stillReserved := true
+	finalizeErr := withCurrentShareUpload(d, r, sourceName, fullIndexPath, realPath, written, true, func() error {
+		var err error
+		stillReserved, err = finalizeQuotaPut(quotaCtx, tempFilePath, realPath, sourceName, written, totalSize, hasTotalSize, r.ContentLength)
+		return err
+	})
 	if finalizeErr != nil {
+		_ = os.Remove(tempFilePath)
 		if !stillReserved {
 			quotaReserved = false
+		}
+		if errors.Is(finalizeErr, state.ErrShareUnavailable) || errors.Is(finalizeErr, errShareUploadSize) ||
+			errors.Is(finalizeErr, state.ErrFinderMutationBusy) {
+			return shareUploadErrorStatus(finalizeErr), finalizeErr
 		}
 		if _, ok := quota.AsError(finalizeErr); ok {
 			return renderQuotaError(w, r, finalizeErr)

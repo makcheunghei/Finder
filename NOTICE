@@ -10,7 +10,8 @@ Original source: https://github.com/gtsteffaniak/filebrowser/tree/487e52ab777ee0
 Upstream material remains available under the Apache License, Version 2.0.
 The original license and attribution are in LICENSES/Apache-2.0.txt.
 Web Finder contributors modified the backend and added web and mobile clients,
-server-side file jobs, Trash and restoration, and account and device features.
+server-side file jobs, Trash and restoration, account and device features,
+and an optional MCP server with Finder OAuth and personal tokens.
 The combined covered program is distributed under GPL-3.0-only.
 
 Dependencies and separate works retain their own copyright and license

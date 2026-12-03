@@ -28,6 +28,10 @@ Web Finder 是一個自託管檔案管理器。在瀏覽器、iPad 或 iPhone �
 
 </details>
 
+## MCP 連接
+
+Finder 可透過 HTTPS `/mcp` 連接支援 MCP 嘅客戶端。Finder 帳戶可以用 OAuth 授權，或者建立個人 Token，並按需要收窄客戶端可執行嘅操作。每次請求均套用該帳戶當前嘅檔案同來源權限。MCP 預設停用。[設定 Finder MCP](docs/mcp/SETUP.md) · [OAuth](docs/mcp/OAUTH.md) · [個人 Token](docs/mcp/TOKEN.md)
+
 ## 下載內容
 
 發行頁提供 Docker 映像、部署包、通用 iPhone／iPad 原始碼、未簽署 IPA，以及對應的第三方原始碼。每個下載檔案的 SHA-256 都列在同頁的 `SHA256SUMS`。[發行檔案](https://github.com/makcheunghei/Finder/releases/latest) · [原生 App 專案](apps/apple/README.md) · [原始碼索引](docs/SOURCE.md)
@@ -42,6 +46,6 @@ Web Finder 是一個自託管檔案管理器。在瀏覽器、iPad 或 iPhone �
 | 上游程式及第三方元件 | File Browser／FileBrowser Quantum 原有部分保留 Apache-2.0 授權及署名。隨包提供的 macOS 圖示、其他程式庫、字型及系統套件依各自適用的條款使用。個別來源及授權見[第三方說明](THIRD-PARTY.md)及[版權聲明](NOTICE)。 |
 | 商標、平台及使用者檔案 | Apple、Finder、macOS、iPhone、iPad 等商標及平台資產歸相應權利人所有。檔案經本服務上傳、儲存或分享，原有版權和授權照樣適用。使用者須自行取得其用途所需的許可，並就其加入、使用或再分發的第三方內容自行承擔責任。 |
 
-如分發涵蓋程式的修改版，須保留適用聲明、標示改動，並依 GPLv3 授予接收者相同權利。分發涵蓋程式的執行檔或 Docker 映像時，須按 GPLv3 第 6 條提供該版本對應的原始碼。v0.8.2 的 IPA 及 Docker 映像對應下列原始碼標籤。[v0.8.2 原始碼](https://github.com/makcheunghei/Finder/tree/v0.8.2)
+如分發涵蓋程式的修改版，須保留適用聲明、標示改動，並依 GPLv3 授予接收者相同權利。分發涵蓋程式的執行檔或 Docker 映像時，須按 GPLv3 第 6 條提供該版本對應的原始碼。v0.9.0 的 IPA 及 Docker 映像對應下列原始碼標籤。[v0.9.0 原始碼](https://github.com/makcheunghei/Finder/tree/v0.9.0)
 
 Web Finder 是獨立社群專案，與 Apple 並無隸屬、合作或認可關係。軟件按現狀提供。在適用法律容許的範圍內，作者及貢獻者不提供任何保證，亦不就使用軟件引致的資料遺失或其他損失承擔責任。依法必須承擔的責任仍然適用。[GPLv3 第 15 至 17 條](https://opensource.org/license/gpl-3.0)
