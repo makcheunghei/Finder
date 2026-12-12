@@ -36,7 +36,7 @@ if (mode === "web") {
   }
 } else if (mode === "go") {
   const template = "{{.Dir}}|{{if .Module}}{{.Module.Path}}|{{.Module.Version}}|{{.Module.Dir}}|{{.Module.Main}}{{end}}";
-  const output = execFileSync("go", ["list", "-mod=readonly", "-deps", "-f", template, "."], {encoding:"utf8"});
+  const output = execFileSync("go", ["list", "-mod=readonly", "-deps", "-f", template, "./cmd/finder"], {encoding:"utf8"});
   const stdlib = execFileSync("go", ["env", "GOROOT"], {encoding:"utf8"}).trim();
   const modules = new Map();
   for (const entry of output.trimEnd().split("\n")) {
@@ -49,30 +49,10 @@ if (mode === "web") {
       modules.get(id).directories.add(parent);
     }
   }
-  // The Swagger UI browser code ships inside this Go dependency, outside Vite.
-  // Its matching upstream notices live in packaging/swagger-ui.
-  if (modules.get("github.com/swaggo/files")?.version !== "v1.0.1") {
-    throw new Error("Update the embedded Swagger UI notice inventory for this module graph");
-  }
   for (const [name, {root, version, directories}] of modules) {
     const notices = [...directories].sort().flatMap(directory => copyNotices(root, directory, name)).sort();
     if (!notices.length) throw new Error("No license texts for linked module " + name);
     records.push({name, version, notices});
-  }
-  // These four upstream files also accompany the public source at pinned versions.
-  // Compare their content to the actual module bytes, including package-level notices.
-  const pinned = "/source/docs/third-party";
-  for (const record of records) {
-    const external = path.join(pinned, record.name);
-    if (!fs.existsSync(external)) continue;
-    for (const file of fs.readdirSync(external, {recursive:true})) {
-      const original = path.join(external,file);
-      if (!fs.statSync(original).isFile() || !legalName.test(path.basename(file))) continue;
-      const included = path.join(destination,"go",record.name,file);
-      if (!fs.existsSync(included) || !fs.readFileSync(included).equals(fs.readFileSync(original))) {
-        throw new Error("Package notice does not match public source: " + path.join(record.name,file));
-      }
-    }
   }
 } else {
   throw new Error("Expected web or go");

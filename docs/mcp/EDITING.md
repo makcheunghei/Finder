@@ -1,12 +1,34 @@
 # 用 Finder MCP 編輯文字檔案
 
-用 `read_file` 讀取原檔，再呼叫 `edit_file`，傳入讀到嘅 `expected_version` 或完整 SHA-256 `expected_hash`。如果同時傳入兩個值，兩個都要吻合。`old_str` 必須喺原檔恰好出現一次。
+先用 `read_file` 取得文字和 `version`，再把 `version` 填入 `edit_file` 的 `expected_version`。如要以完整 SHA-256 核對，可在讀取時加上 `include_hash: true`，將結果的 `hash` 填入 `expected_hash`。至少提供一項，兩項都提供時兩者均須吻合。
 
-| 用法 | 結果及權限 |
+`old_str` 須在原文恰好出現一次。以下是 `edit_file` 的 `arguments` 範例。請將版本值換成剛才讀到的值，並為這次操作產生新的小寫 UUID。
+
+```json
+{
+  "request_id": "00000000-0000-4000-8000-000000000003",
+  "source": "Demo",
+  "path": "/notes.txt",
+  "expected_version": "<version>",
+  "old_str": "第一稿",
+  "new_str": "第二稿",
+  "save_as": "/Drafts/notes.txt"
+}
+```
+
+| 操作 | 要求 |
 | --- | --- |
-| `"save_as": "/Drafts/edited.txt"` | 喺同一 Finder 來源建立新檔。需要原檔嘅 `finder:read` 同目的地嘅 `finder:create`，並符合兩個路徑當前嘅 Finder 權限。目的地資料夾須已存在，檔名必須未被佔用。回應嘅 `path`、`version`、`hash` 同 `size` 都指新檔。 |
-| 省略 `save_as` | 條件式修改原檔。需要原檔嘅 `finder:read`、`finder:modify` 同 Finder 權限，來源亦須已加入 `mcp.exclusiveWriteSources`。 |
+| `edit_file` 加 `save_as` | `finder:read` 及 `finder:create`。原檔保留，副本放在同一來源已存在的資料夾，檔名須未被佔用。 |
+| `edit_file` 省略 `save_as` | `finder:read` 及 `finder:modify`，來源須允許原地修改。 |
+| `write_file` 建立新檔 | `finder:create`。提供 `source`、`path`、`content` 及 `request_id`。 |
+| `write_file` 加 `overwrite: true` | `finder:modify`、版本或雜湊條件，以及允許原地修改的來源。 |
 
-`save_as` 以已驗證嘅原檔內容建立副本，原檔會保留。副本按新檔全額計算配額。SMB／NFS 等有其他寫入者嘅來源亦可用此模式，前提係掛載支援由同一檔案系統內嘅私人暫存區執行原子、不覆蓋嘅 rename。Finder 喺發布前再檢查原檔版本。外部寫入者仍可獨立改動原檔。
+每次操作還須符合相關路徑的 Finder 權限。文字寫入輸入上限為 4 MiB，編輯時合計 `old_str` 和 `new_str`。文字掃描上限為 64 MiB，二進位 `resources/read` 上限為 8 MiB。
 
-遇到目的地撞名或者原檔版本改變，Finder 會回報 `CONFLICT`。核對現況後如要更改檔名或版本，請用新 `request_id` 提交。連線中斷時沿用原參數同原 `request_id`，Finder 會重新核對兩個路徑嘅權限後重播原結果。
+## 允許原地修改
+
+預設的 `mcp.exclusiveWriteSources` 是空陣列。只有確定整個來源均由同一個 Finder 後端程序負責寫入，才可在 [MCP 設定](SETUP.md)的 `mcp` 物件內加入該來源名稱，例如 `"exclusiveWriteSources": ["Demo"]`。儲存設定後重建容器。
+
+這個清單代表部署者對寫入方式的確認。若其他 Finder 實例、SMB／NFS 使用者、本機程式或同步服務也可改寫該來源，請保持清單為空，改用 `save_as`。另存時仍須有支援同一檔案系統內原子改名且不覆蓋既有檔案的儲存空間。
+
+遇到 `CONFLICT` 時請重新讀取檔案，核對內容及目的地，再決定是否用新 UUID 提交。只有在連線中斷、重試同一請求時才沿用原來的 `request_id` 及參數。

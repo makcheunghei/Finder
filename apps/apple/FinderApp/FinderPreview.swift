@@ -101,6 +101,15 @@ struct NativeQuickLook: View {
     }
   }
   var body: some View {
+    if let stem = file.archiveStem {
+      ArchivePreview(file: file, stem: stem, step: step)
+        .id(file.id)
+        .presentationBackground(.clear)
+    } else {
+      standardPreview
+    }
+  }
+  private var standardPreview: some View {
     VStack(spacing: 0) {
       if chrome {
         HStack {
@@ -304,7 +313,7 @@ struct PreviewBody: View {
     defer { if work.isCurrent && !Task.isCancelled { loadedAttempt = attempt } }
     value = .loading
     let type = file.type
-    if file.entry.isFolder {
+    if file.entry.isFolder || file.archiveStem != nil {
       value = .folder
       return
     }

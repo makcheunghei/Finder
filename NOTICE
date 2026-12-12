@@ -3,7 +3,7 @@ Copyright 2026 Web Finder contributors. Project-authored material is licensed
 under the GNU General Public License, version 3 only (SPDX: GPL-3.0-only).
 The complete license is in LICENSE.
 
-The server derives from FileBrowser Quantum v2.1.0-stable, commit
+Prior server versions derived from FileBrowser Quantum v2.1.0-stable, commit
 487e52ab777ee0bc603e18bc895159638564b473, and the File Browser project.
 Copyright 2018 File Browser contributors.
 Original source: https://github.com/gtsteffaniak/filebrowser/tree/487e52ab777ee0bc603e18bc895159638564b473
@@ -12,6 +12,7 @@ The original license and attribution are in LICENSES/Apache-2.0.txt.
 Web Finder contributors modified the backend and added web and mobile clients,
 server-side file jobs, Trash and restoration, account and device features,
 and an optional MCP server with Finder OAuth and personal tokens.
+Version 0.10.0 replaces the old server with a new Go implementation.
 The combined covered program is distributed under GPL-3.0-only.
 
 Dependencies and separate works retain their own copyright and license

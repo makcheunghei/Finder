@@ -127,12 +127,12 @@ let server, stopped;
 try {
   const binary = process.env.FINDER_TEST_BINARY || path.join(scratch, process.platform === "win32" ? "finder.exe" : "finder");
   if (!process.env.FINDER_TEST_BINARY) {
-    execFileSync("go", ["build", "-o", binary, "."], { cwd: backend, stdio: "inherit" });
+    execFileSync("go", ["build", "-o", binary, "./cmd/finder"], { cwd: backend, stdio: "inherit" });
   }
   const volume = path.join(scratch, "files");
   const vault = path.join(scratch, "trash");
   await mkdir(path.join(volume, "Projects"), { recursive: true });
-  await mkdir(vault);
+  await mkdir(vault, {mode: 0o700});
   await mkdir(path.join(scratch, "internal/web"), { recursive: true });
   await symlink(dist, path.join(scratch, "internal/web/dist"), "junction");
   await writeFile(path.join(volume, "Sample.pdf"), samplePDF());
@@ -140,20 +140,16 @@ try {
   const port = await freePort();
   const base = new URL("http://127.0.0.1:" + port + "/files-test/");
   const config = {
-    http: { port, listen: "127.0.0.1", baseURL: base.pathname, disableWebDAV: true },
-    server: {
-      database: { path: path.join(scratch, "finder.sqlite") },
-      cacheDir: path.join(scratch, "cache"),
-      sources: [{ name: "Files", path: volume, config: { defaultEnabled: true, trashPath: vault } }],
-    },
-    auth: { methods: { password: { enabled: true, adminUsername: "tester", signup: false } } },
+    listen: "127.0.0.1:" + port, baseURL: base.pathname,
+    database: path.join(scratch, "finder.sqlite"),
+    sources: [{name: "Files", files: volume, trash: vault}],
+    bootstrapAdmin: {username: "tester", passwordEnv: "FINDER_BOOTSTRAP_PASSWORD"},
   };
   const secret = randomBytes(24).toString("hex");
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("FILEBROWSER_")));
-  const configFile = path.join(scratch, "config.yaml");
+  const configFile = path.join(scratch, "config.json");
   await writeFile(configFile, JSON.stringify(config));
-  server = spawn(path.resolve(binary), ["-c", configFile], {
-    cwd: scratch, env: { ...env, FILEBROWSER_ADMIN_PASSWORD: secret }, stdio: "ignore",
+  server = spawn(path.resolve(binary), ["-config", configFile, "-web-dist", dist], {
+    cwd: scratch, env: { ...process.env, FINDER_BOOTSTRAP_PASSWORD: secret }, stdio: "ignore",
   });
   stopped = once(server, "close");
   // The initial probe may race the HTTP listener.

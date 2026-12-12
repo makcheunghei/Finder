@@ -1,0 +1,31 @@
+{
+  "listen": "0.0.0.0:8080",
+  "baseURL": "/",
+  "publicURL": "https://finder.example.invalid/",
+  "trustedProxies": [],
+  "database": "/state/finder.sqlite",
+  "title": "Finder",
+  "description": "Finder",
+  "bootstrapAdmin": {
+    "username": "admin",
+    "passwordEnv": "FINDER_BOOTSTRAP_PASSWORD"
+  },
+  "sources": [
+    {
+      "name": "FastData",
+      "files": "/storage/fastdata/files",
+      "trash": "/storage/fastdata/trash",
+      "readOnly": false
+    },
+    {
+      "name": "NewData",
+      "files": "/storage/newdata/files",
+      "trash": "/storage/newdata/trash",
+      "readOnly": false
+    }
+  ],
+  "mcp": {
+    "enabled": false,
+    "exclusiveWriteSources": []
+  }
+}

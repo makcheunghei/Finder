@@ -9,6 +9,7 @@ struct PreviewSelection: Identifiable {
 enum FinderSheet: Identifiable {
   case edit(Editor, FolderAddress, FinderItem?)
   case destination([FinderItem], Bool)
+  case extract(FinderItem)
   case info(FinderItem)
   case account, settings
   case share(URL)
@@ -17,6 +18,7 @@ enum FinderSheet: Identifiable {
     switch self {
     case .edit(let e, _, _): e.id.uuidString
     case .destination(_, let copy): copy ? "copy" : "move"
+    case .extract(let file): "extract" + file.address.source + file.address.path
     case .info(let i): "info" + i.address.source + i.address.path
     case .account: "account"
     case .settings: "settings"
@@ -166,28 +168,34 @@ enum FinderSheet: Identifiable {
   func updateMark(_ file: FinderItem, field: String, enabled: Bool = true, tag: String = "") {
     run {
       if field == "tag" {
-        try await self.copies.submit(
-          "tag",
-          [
-            [
-              "fromSource": file.address.source, "fromPath": file.address.path, "tag": tag,
-              "enabled": enabled,
-            ]
-          ])
+        try await self.setTag(tag, enabled: enabled, for: [file])
       } else {
         try await self.client.editMark(file, field: field, enabled: enabled, tag: tag)
       }
       await self.loadMarks()
     }
   }
+  func setTag(_ tag: String, enabled: Bool, for items: [FinderItem]) async throws {
+    try await copies.submit("tag", items.map {
+      ["fromSource": $0.address.source, "fromPath": $0.address.path, "tag": tag, "enabled": enabled]
+    })
+  }
   func openDocument(_ file: FinderItem, in files: [FinderItem]) {
     guard isCurrent, !file.entry.isFolder, rights(file.address.source)?.view == true else { return }
+    if file.archiveStem != nil {
+      inspect(file, in: files)
+      return
+    }
     desktop.open(file, in: files.contains(where: { $0.id == file.id }) ? files : [file])
     updateMark(file, field: "opened")
   }
   func inspect(_ file: FinderItem, in files: [FinderItem]) {
     guard isCurrent, rights(file.address.source)?.view == true else { return }
-    let sequence = files.filter { !$0.entry.isFolder }
+    if file.archiveStem != nil && !allows([file], \.download) {
+      issue = "沒有下載權限，無法預覽壓縮檔。"
+      return
+    }
+    let sequence = files.filter { !$0.entry.isFolder && ($0.archiveStem == nil || allows([$0], \.download)) }
     guard let index = sequence.firstIndex(where: { $0.id == file.id }) else { return }
     preview = PreviewSelection(items: sequence, index: index)
   }
@@ -216,7 +224,17 @@ enum FinderSheet: Identifiable {
     await changed()
   }
   var fileKeysAvailable: Bool { isCurrent && desktop.previewID == nil && sheet == nil && preview == nil && issue == nil && !pickingFiles }
-  var browserKeysAvailable: Bool { fileKeysAvailable && !copies.expanded }
+  var transferSheetPresented: Bool { UIDevice.current.userInterfaceIdiom != .pad && copies.expanded }
+  var browserKeysAvailable: Bool { fileKeysAvailable && !transferSheetPresented }
+  var transferPanelCloseKey: PadKey? {
+    guard UIDevice.current.userInterfaceIdiom == .pad, copies.expanded else { return nil }
+    return PadKey("收起檔案工作", UIKeyCommand.inputEscape) { self.copies.hide() }
+  }
+  func allows(_ items: [FinderItem], _ permission: KeyPath<FileRights, Bool?>) -> Bool {
+    !items.isEmpty && items.allSatisfy {
+      $0.address.path != "/" && rights($0.address.source)?[keyPath: permission] == true
+    }
+  }
   var undoDeletionKey: PadKey {
     PadKey("還原移至回收筒", "z", .command) {
       self.copies.undoLastDeletion { self.issue = $0.localizedDescription }
@@ -258,6 +276,20 @@ enum FinderSheet: Identifiable {
   func duplicate(_ items: [FinderItem]) {
     guard !items.isEmpty else { return }
     run { try await self.copies.enqueue(items.map { NativeCopyTarget($0, to: $0.address) }) }
+  }
+  func archive(_ items: [FinderItem]) {
+    guard let first = items.first, allows(items, \.download), allows(items, \.create),
+      items.allSatisfy({ $0.address.source == first.address.source }) else { return }
+    let parent = first.address.parent
+    let name = items.count == 1 ? first.name : "封存"
+    run {
+      try await self.copies.submit(
+        "archive",
+        [["fromSource": parent.source, "fromPath": first.address.path, "toSource": parent.source,
+          "toPath": parent.child(name + ".zip").path, "paths": items.map(\.address.path)]],
+        options: ["autoName": true])
+      await self.changed()
+    }
   }
   func transfer(_ items: [FinderItem], to folder: FolderAddress, copy: Bool) async throws {
     let targets = items.filter { copy || $0.address.parent != folder }.map {
@@ -354,6 +386,7 @@ private struct SessionWorkspace: View {
   }
   var body: some View {
     NativeDesktop().environment(work)
+      .accessibilityHidden(work.preview != nil)
       .modifier(
         CopyPresentation(
           copies: work.copies,
@@ -434,6 +467,7 @@ struct FinderSheetContent: View {
       ) { folder in
         try await work.transfer(files, to: folder, copy: copy)
       }
+    case .extract(let file): ArchiveDestination(file: file)
     case .info(let item): ItemInfo(item: item)
     case .account: NativeAccountsView().environment(work.client).environment(work)
     case .settings: NativeSettingsView().environment(work.client).environment(work)

@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { base, formatSize, request } from "./api";
+import { base, formatSize, join, parent, request } from "./api";
 import { FileIcon } from "./NativeIcon";
 import {
   uuid,
@@ -58,14 +58,24 @@ export function FinderDialog({
   ) => Promise<void>;
 }) {
   const { action, file } = spec;
+  const transfer = action === "copy" || action === "move";
+  const count = spec.files?.length ?? (file ? 1 : 0);
+  const multiple = transfer && count > 1;
+  const first = spec.files?.[0] ?? file;
+  const preferred = first?.source || source;
+  const initialDest = transfer && !sources.includes(preferred)
+    ? sources[0] || ""
+    : preferred;
   const [input, setInput] = useState(
     action === "go"
       ? spec.path || "/"
-      : ["restore", "copy", "move"].includes(action)
-        ? file?.path || "/"
-        : "",
+      : transfer && first
+        ? multiple
+          ? first.source === initialDest ? parent(first.path) : "/"
+          : first.source === initialDest ? first.path : join("/", first.name)
+        : action === "restore" ? file?.path || "/" : "",
   );
-  const [dest, setDest] = useState(file?.source || source),
+  const [dest, setDest] = useState(initialDest),
     [pass, setPass] = useState(""),
     [scope, setScope] = useState("normal"),
     [link, setLink] = useState("");
@@ -149,6 +159,7 @@ export function FinderDialog({
       >
         {file && <FileIcon item={file} size={40} />}
         <h2>{headings[action]}</h2>
+        {multiple && <p>{count} 個項目</p>}
         {action === "empty" ? (
           <p>
             目前畫面有 {spec.files?.length ?? 0} 個項目，共{" "}
@@ -252,7 +263,9 @@ export function FinderDialog({
                 ? "前往資料夾"
                 : action === "file"
                   ? "名稱"
-                  : "完整目的路徑（包括檔名）"}
+                  : multiple
+                    ? "目的資料夾路徑"
+                    : "完整目的路徑（包括檔名）"}
               <input
                 required
                 autoFocus

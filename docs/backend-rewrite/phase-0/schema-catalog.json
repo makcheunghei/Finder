@@ -1,0 +1,582 @@
+{
+  "main": {
+    "tables": {
+      "access_rules": {
+        "optional": false,
+        "columns": [
+          {"name": "id", "type": "INTEGER", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "rule_data", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "activity_log": {
+        "optional": false,
+        "columns": [
+          {"name": "id", "type": "INTEGER", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "created_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "event_type", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "target_path", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "ip_address", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "status", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "success", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "details", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "auth_methods": {
+        "optional": false,
+        "columns": [
+          {"name": "type", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "config", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_avatars": {
+        "optional": false,
+        "columns": [
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "png", "type": "BLOB", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_command_parts": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "ordinal", "type": "INTEGER", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "guard", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "trash_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "destination", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "ready", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "received", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_commands": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "kind", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "request_hash", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "code", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "ordinal", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_copies": {
+        "optional": false,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "spec", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "state", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "total", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "copied", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "completed", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "known", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "current", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "reason", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "restart", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "rate", "type": "REAL", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "hidden", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "created", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "updated", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_copy_intents": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "input", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_copy_parts": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "ordinal", "type": "INTEGER", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "fingerprint", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "size", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "publish_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "finished", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_credentials": {
+        "optional": false,
+        "columns": [
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scope", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "credential_id", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "record", "type": "BLOB", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_disabled_shares": {
+        "optional": false,
+        "columns": [
+          {"name": "hash", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0}
+        ]
+      },
+      "finder_job_dependencies": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "parent", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_library": {
+        "optional": false,
+        "columns": [
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 1, "pk": 3, "hidden": 0},
+          {"name": "device", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "inode", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "favorite", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "tags", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "opened", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_audit": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "INTEGER", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "client_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "tool", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "request_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "job_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "outcome", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source_ip", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_job_auth": {
+        "optional": true,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "refs", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "policy", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_local_pat": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "name", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "resource_url", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scopes", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "token_hash", "type": "BLOB", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "created_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_oauth_clients": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "name", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "redirect_uris", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "refresh", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "created_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "registration_peer", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_oauth_codes": {
+        "optional": true,
+        "columns": [
+          {"name": "code_hash", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "client_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "redirect_uri", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "resource", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "challenge", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scopes", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "redeemed_grant_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_oauth_consents": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "client_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "session_hash", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "redirect_uri", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "resource", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "challenge", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "client_state", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scopes", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_oauth_grants": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "client_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "resource", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scopes", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "created_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "access_hash", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "access_expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "generation", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_oauth_refreshes": {
+        "optional": true,
+        "columns": [
+          {"name": "refresh_hash", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "grant_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "used", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_purge_confirmation": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "grant_ref", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "targets", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "snapshot", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "approved", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_mcp_requests": {
+        "optional": true,
+        "columns": [
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "request_id", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "tool", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "binding", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "digest", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "result", "type": "BLOB", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "job_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "updated", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_requests": {
+        "optional": false,
+        "columns": [
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "id", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "fingerprint", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "response", "type": "BLOB", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "status", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_retention": {
+        "optional": false,
+        "columns": [
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "source_root", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "enabled", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "days", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_share_upload_receipts": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "target", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "version", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "chunk_offset", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "total_size", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "chunk_hash", "type": "BLOB", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_transfer_conflicts": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "ordinal", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "token", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "binding", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "family", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "detail", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "choice", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_transfer_parts": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "ordinal", "type": "INTEGER", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "parent", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source_guard", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source_dir", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "target_dir", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "destination", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "outcome", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_transfer_rules": {
+        "optional": false,
+        "columns": [
+          {"name": "job", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "family", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "choice", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_trash": {
+        "optional": false,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "owner", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source_root", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scope", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "original", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "vault", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "device", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "inode", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "size", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "is_dir", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "deleted_at", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "state", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "restore_path", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "restore_real", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "adjustments", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "groups": {
+        "optional": false,
+        "columns": [
+          {"name": "id", "type": "INTEGER", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "name", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "members", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "hashed_tokens": {
+        "optional": false,
+        "columns": [
+          {"name": "token_hash", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "is_session", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expires_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "index_info": {
+        "optional": false,
+        "columns": [
+          {"name": "path", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "complexity", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "num_dirs", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "num_files", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "scanners", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0}
+        ]
+      },
+      "quota_counters": {
+        "optional": false,
+        "columns": [
+          {"name": "quota_id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "used_bytes", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "reserved_bytes", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "version", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "updated_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "quotas": {
+        "optional": false,
+        "columns": [
+          {"name": "id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "limit_bytes", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "meter", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "created_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "revoked_tokens": {
+        "optional": false,
+        "columns": [
+          {"name": "token_hash", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "revoked_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "schema_version": {
+        "optional": false,
+        "columns": [
+          {"name": "version", "type": "INTEGER", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "updated_at", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "settings": {
+        "optional": false,
+        "columns": [
+          {"name": "key", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "value", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "shares": {
+        "optional": false,
+        "columns": [
+          {"name": "hash", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "expire", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "downloads", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "password_hash", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "user_downloads", "type": "TEXT", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "share_settings", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "version", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "sqlite_sequence": {
+        "optional": false,
+        "columns": [
+          {"name": "name", "type": "", "notnull": 0, "pk": 0, "hidden": 0},
+          {"name": "seq", "type": "", "notnull": 0, "pk": 0, "hidden": 0}
+        ]
+      },
+      "users": {
+        "optional": false,
+        "columns": [
+          {"name": "user_id", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "username", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "perm_api", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "perm_admin", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "perm_realtime", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "user_data", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      }
+    },
+    "objects": [
+      {"type": "index", "name": "finder_command_trash", "table": "finder_command_parts"},
+      {"type": "index", "name": "finder_copies_owner", "table": "finder_copies"},
+      {"type": "index", "name": "finder_job_parent", "table": "finder_job_dependencies"},
+      {"type": "index", "name": "finder_mcp_local_pat_owner", "table": "finder_mcp_local_pat"},
+      {"type": "index", "name": "finder_mcp_oauth_codes_expiry", "table": "finder_mcp_oauth_codes"},
+      {"type": "index", "name": "finder_mcp_oauth_codes_user", "table": "finder_mcp_oauth_codes"},
+      {"type": "index", "name": "finder_mcp_oauth_consents_client", "table": "finder_mcp_oauth_consents"},
+      {"type": "index", "name": "finder_mcp_oauth_consents_expiry", "table": "finder_mcp_oauth_consents"},
+      {"type": "index", "name": "finder_mcp_oauth_consents_user", "table": "finder_mcp_oauth_consents"},
+      {"type": "index", "name": "finder_mcp_oauth_grants_client", "table": "finder_mcp_oauth_grants"},
+      {"type": "index", "name": "finder_mcp_oauth_grants_expiry", "table": "finder_mcp_oauth_grants"},
+      {"type": "index", "name": "finder_mcp_oauth_grants_user", "table": "finder_mcp_oauth_grants"},
+      {"type": "index", "name": "finder_mcp_oauth_refreshes_grant", "table": "finder_mcp_oauth_refreshes"},
+      {"type": "index", "name": "finder_trash_owner", "table": "finder_trash"},
+      {"type": "index", "name": "finder_trash_purging", "table": "finder_trash"},
+      {"type": "index", "name": "finder_trash_retention", "table": "finder_trash"},
+      {"type": "index", "name": "idx_access_rules_path", "table": "access_rules"},
+      {"type": "index", "name": "idx_access_rules_source", "table": "access_rules"},
+      {"type": "index", "name": "idx_access_rules_source_path", "table": "access_rules"},
+      {"type": "index", "name": "idx_activity_created_at", "table": "activity_log"},
+      {"type": "index", "name": "idx_activity_event_created", "table": "activity_log"},
+      {"type": "index", "name": "idx_activity_user_created", "table": "activity_log"},
+      {"type": "index", "name": "idx_activity_user_event_created", "table": "activity_log"},
+      {"type": "index", "name": "idx_finder_credentials_user", "table": "finder_credentials"},
+      {"type": "index", "name": "idx_finder_share_upload_receipts_expires", "table": "finder_share_upload_receipts"},
+      {"type": "index", "name": "idx_groups_name", "table": "groups"},
+      {"type": "index", "name": "idx_hashed_tokens_user_id", "table": "hashed_tokens"},
+      {"type": "index", "name": "idx_index_info_source", "table": "index_info"},
+      {"type": "index", "name": "idx_quotas_source", "table": "quotas"},
+      {"type": "index", "name": "idx_quotas_source_path", "table": "quotas"},
+      {"type": "index", "name": "idx_shares_expire", "table": "shares"},
+      {"type": "index", "name": "idx_shares_path", "table": "shares"},
+      {"type": "index", "name": "idx_shares_source", "table": "shares"},
+      {"type": "index", "name": "idx_shares_source_path", "table": "shares"},
+      {"type": "index", "name": "idx_shares_user_id", "table": "shares"},
+      {"type": "index", "name": "idx_users_admin", "table": "users"},
+      {"type": "index", "name": "idx_users_api", "table": "users"},
+      {"type": "index", "name": "sqlite_autoindex_access_rules_1", "table": "access_rules"},
+      {"type": "index", "name": "sqlite_autoindex_auth_methods_1", "table": "auth_methods"},
+      {"type": "index", "name": "sqlite_autoindex_finder_avatars_1", "table": "finder_avatars"},
+      {"type": "index", "name": "sqlite_autoindex_finder_command_parts_1", "table": "finder_command_parts"},
+      {"type": "index", "name": "sqlite_autoindex_finder_commands_1", "table": "finder_commands"},
+      {"type": "index", "name": "sqlite_autoindex_finder_copies_1", "table": "finder_copies"},
+      {"type": "index", "name": "sqlite_autoindex_finder_copy_intents_1", "table": "finder_copy_intents"},
+      {"type": "index", "name": "sqlite_autoindex_finder_copy_parts_1", "table": "finder_copy_parts"},
+      {"type": "index", "name": "sqlite_autoindex_finder_credentials_1", "table": "finder_credentials"},
+      {"type": "index", "name": "sqlite_autoindex_finder_disabled_shares_1", "table": "finder_disabled_shares"},
+      {"type": "index", "name": "sqlite_autoindex_finder_job_dependencies_1", "table": "finder_job_dependencies"},
+      {"type": "index", "name": "sqlite_autoindex_finder_library_1", "table": "finder_library"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_job_auth_1", "table": "finder_mcp_job_auth"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_local_pat_1", "table": "finder_mcp_local_pat"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_local_pat_2", "table": "finder_mcp_local_pat"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_oauth_clients_1", "table": "finder_mcp_oauth_clients"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_oauth_codes_1", "table": "finder_mcp_oauth_codes"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_oauth_consents_1", "table": "finder_mcp_oauth_consents"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_oauth_grants_1", "table": "finder_mcp_oauth_grants"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_oauth_grants_2", "table": "finder_mcp_oauth_grants"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_oauth_refreshes_1", "table": "finder_mcp_oauth_refreshes"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_purge_confirmation_1", "table": "finder_mcp_purge_confirmation"},
+      {"type": "index", "name": "sqlite_autoindex_finder_mcp_requests_1", "table": "finder_mcp_requests"},
+      {"type": "index", "name": "sqlite_autoindex_finder_requests_1", "table": "finder_requests"},
+      {"type": "index", "name": "sqlite_autoindex_finder_retention_1", "table": "finder_retention"},
+      {"type": "index", "name": "sqlite_autoindex_finder_share_upload_receipts_1", "table": "finder_share_upload_receipts"},
+      {"type": "index", "name": "sqlite_autoindex_finder_transfer_conflicts_1", "table": "finder_transfer_conflicts"},
+      {"type": "index", "name": "sqlite_autoindex_finder_transfer_parts_1", "table": "finder_transfer_parts"},
+      {"type": "index", "name": "sqlite_autoindex_finder_transfer_rules_1", "table": "finder_transfer_rules"},
+      {"type": "index", "name": "sqlite_autoindex_finder_trash_1", "table": "finder_trash"},
+      {"type": "index", "name": "sqlite_autoindex_groups_1", "table": "groups"},
+      {"type": "index", "name": "sqlite_autoindex_hashed_tokens_1", "table": "hashed_tokens"},
+      {"type": "index", "name": "sqlite_autoindex_index_info_1", "table": "index_info"},
+      {"type": "index", "name": "sqlite_autoindex_quota_counters_1", "table": "quota_counters"},
+      {"type": "index", "name": "sqlite_autoindex_quotas_1", "table": "quotas"},
+      {"type": "index", "name": "sqlite_autoindex_revoked_tokens_1", "table": "revoked_tokens"},
+      {"type": "index", "name": "sqlite_autoindex_settings_1", "table": "settings"},
+      {"type": "index", "name": "sqlite_autoindex_shares_1", "table": "shares"},
+      {"type": "index", "name": "sqlite_autoindex_users_1", "table": "users"},
+      {"type": "index", "name": "sqlite_autoindex_users_2", "table": "users"},
+      {"type": "trigger", "name": "finder_revoke_deleted_owner_shares", "table": "users"}
+    ]
+  },
+  "index": {
+    "lazy_index_revisions": true,
+    "tables": {
+      "finder_index_epoch": {
+        "optional": true,
+        "columns": [
+          {"name": "id", "type": "INTEGER", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "epoch", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      },
+      "finder_index_revisions": {
+        "optional": true,
+        "columns": [
+          {"name": "source", "type": "TEXT", "notnull": 0, "pk": 1, "hidden": 0},
+          {"name": "version", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "last_reindexed", "type": "INTEGER", "notnull": 0, "pk": 0, "hidden": 0}
+        ]
+      },
+      "index_items": {
+        "optional": false,
+        "columns": [
+          {"name": "source", "type": "TEXT", "notnull": 1, "pk": 1, "hidden": 0},
+          {"name": "path", "type": "TEXT", "notnull": 1, "pk": 2, "hidden": 0},
+          {"name": "parent_path", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "name", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "size", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "created_time", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "mod_time", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "type", "type": "TEXT", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "is_dir", "type": "BOOLEAN", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "is_hidden", "type": "BOOLEAN", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "has_preview", "type": "BOOLEAN", "notnull": 1, "pk": 0, "hidden": 0},
+          {"name": "last_updated", "type": "INTEGER", "notnull": 1, "pk": 0, "hidden": 0}
+        ]
+      }
+    },
+    "objects": [
+      {"type": "index", "name": "idx_last_updated", "table": "index_items"},
+      {"type": "index", "name": "idx_source_parent_path", "table": "index_items"},
+      {"type": "index", "name": "idx_source_size", "table": "index_items"},
+      {"type": "index", "name": "sqlite_autoindex_finder_index_revisions_1", "table": "finder_index_revisions"},
+      {"type": "index", "name": "sqlite_autoindex_index_items_1", "table": "index_items"},
+      {"type": "trigger", "name": "finder_index_revised_delete", "table": "index_items"},
+      {"type": "trigger", "name": "finder_index_revised_insert", "table": "index_items"},
+      {"type": "trigger", "name": "finder_index_revised_update", "table": "index_items"}
+    ]
+  }
+}

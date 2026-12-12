@@ -1,8 +1,8 @@
-name: web-finder
+name: finder
 
 services:
   finder:
-    image: web-finder:0.9.0
+    image: "${FINDER_IMAGE:-web-finder:0.10.0}"
     pull_policy: never
     restart: unless-stopped
     user: "1000:1000"
@@ -10,25 +10,37 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs:
-      - /tmp:rw,nosuid,nodev,mode=1777
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777
+    environment:
+      - FINDER_BOOTSTRAP_PASSWORD
+      - FINDER_LEGACY_TOTP_KEY
     ports:
       - "127.0.0.1:${FINDER_PORT:-8080}:8080"
     volumes:
       - type: bind
-        source: ./finder.yaml
-        target: /config/finder.yaml
+        source: "${FINDER_CONFIG_FILE:-./finder.json}"
+        target: /config/finder.json
         read_only: true
         bind:
           create_host_path: false
-      - state:/state
-      - storage:/storage
+      - type: bind
+        source: "${FINDER_STATE_DIR:?Set FINDER_STATE_DIR to the dedicated Finder state directory}"
+        target: /state
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FINDER_FASTDATA_DIR:?Set FINDER_FASTDATA_DIR to the FastData parent directory}"
+        target: /storage/fastdata
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FINDER_NEWDATA_DIR:?Set FINDER_NEWDATA_DIR to the NewData parent directory}"
+        target: /storage/newdata
+        bind:
+          create_host_path: false
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      test: ["CMD", "/finder", "-healthcheck", "http://127.0.0.1:8080/health"]
       interval: 10s
-      timeout: 3s
+      timeout: 4s
       retries: 5
       start_period: 10s
-
-volumes:
-  state:
-  storage:

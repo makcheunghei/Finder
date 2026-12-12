@@ -5,12 +5,11 @@
 !NOTICE
 !LICENSES/**
 !THIRD-PARTY.md
-!docs/third-party/**
 !packaging/**
 !backend/**/*.go
 !backend/go.mod
 !backend/go.sum
-!backend/internal/web/embed/**
+!backend/internal/store/migrations/*.sql
 !apps/apple/FinderApp/Assets.xcassets/File-*.imageset/icon.png
 !frontend-finder/package*.json
 !frontend-finder/tsconfig.json

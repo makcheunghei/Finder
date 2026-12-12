@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { formatSize, type Entry } from "./api";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { formatSize, isArchive, type Entry } from "./api";
 import { kind } from "./finder-data";
 import { FileIcon } from "./NativeIcon";
 
@@ -8,6 +8,8 @@ export function previewType(item: Entry) {
   const mime = item.type.split(";")[0].toLowerCase(),
     ext = item.name.split(".").pop()?.toLowerCase();
   if (mime === "directory") return "folder";
+  // Inline previews must not fetch an archive even if its MIME type is misleading.
+  if (isArchive(item)) return "unknown";
   if (mime === "application/pdf" || ext === "pdf") return "pdf";
   if (mime.startsWith("video/")) return "video";
   if (mime.startsWith("audio/")) return "audio";
@@ -80,32 +82,45 @@ type Result = {
   Pdf?: (typeof import("./PdfPreview"))["default"];
   error?: string;
 };
+function detachPreviewImage(image: HTMLImageElement | null) {
+  return () => image?.removeAttribute("src");
+}
 export function PreviewContent({
   item,
   resolveURL,
   fallbackImage,
   large = false,
+  defer = false,
 }: {
   item: Entry;
   resolveURL: (signal: AbortSignal) => Promise<string>;
   fallbackImage?: string;
   large?: boolean;
+  defer?: boolean;
 }) {
   const type = previewType(item);
+  const [canLoad, setCanLoad] = useState(!defer);
+  // Defer new previews from a retained listing without restarting an open preview.
+  if (!canLoad && !defer) setCanLoad(true);
   const [result, setResult] = useState<Result>({}),
     [attempt, setAttempt] = useState(0),
     [converted, setConverted] = useState(false);
   const obtain = useEffectEvent(resolveURL);
+  const pending = useRef<AbortController | null>(null);
+  useLayoutEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
     if (
+      !canLoad ||
       type === "folder" ||
       type === "unknown" ||
       (type === "other-image" && fallbackImage)
     )
       return;
     const controller = new AbortController();
+    pending.current = controller;
     async function load() {
       const url = await obtain(controller.signal);
+      if (controller.signal.aborted) return;
       let value: Result = { url };
       if (type === "text")
         value = await readTextPreview(url, controller.signal, item.size);
@@ -115,8 +130,11 @@ export function PreviewContent({
     load().catch(() => {
       if (!controller.signal.aborted) setResult({ error: "未能載入預覽。" });
     });
-    return () => controller.abort();
-  }, [type, item.size, attempt, fallbackImage]);
+    return () => {
+      controller.abort();
+      pending.current = null;
+    };
+  }, [canLoad, type, item.size, attempt, fallbackImage]);
   const fail = (message: string) => setResult({ error: message });
   function retry() {
     setResult({});
@@ -147,8 +165,9 @@ export function PreviewContent({
         )}
       </div>
     );
-  const url =
-    (converted || type === "other-image") && fallbackImage
+  const url = !canLoad
+    ? undefined
+    : (converted || type === "other-image") && fallbackImage
       ? fallbackImage
       : result.url;
   if (result.text !== undefined)
@@ -188,6 +207,7 @@ export function PreviewContent({
   if (type === "image" || type === "other-image")
     return (
       <img
+        ref={detachPreviewImage}
         data-preview-content
         alt={item.name}
         className="content-preview"
@@ -218,7 +238,7 @@ function MediaPreview({
   onError: () => void;
 }) {
   const ref = useRef<HTMLMediaElement | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     return () => {
       if (el) {

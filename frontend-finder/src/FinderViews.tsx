@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
   type MouseEvent,
   type PointerEvent,
@@ -14,6 +15,8 @@ import { formatSize, parent } from "./api";
 import { FileIcon, SymbolIcon } from "./NativeIcon";
 import { FinderThumbnail } from "./FinderThumbnail";
 import { Details, FileContents } from "./FinderPanels";
+import { fileElements, useMarquee } from "./file-marquee";
+import { nativeGestureTarget } from "./finder-input";
 import {
   dateText,
   Directories,
@@ -32,8 +35,11 @@ import {
 export type ViewActions = {
   selected: FileRef[];
   selectedKeys: Set<string>;
+  refreshing: boolean;
+  originChanging: (file: FileRef) => boolean;
   touch: boolean;
   mobile: boolean;
+  scope: string;
   tap: (file: FileRef, e: MouseEvent, selectOnly?: boolean) => boolean;
   rename: FileRef | null;
   commitName: (f: FileRef, s: string) => Promise<boolean>;
@@ -119,6 +125,12 @@ function Dots({ item, a }: { item: FileRef; a: ViewActions }) {
     </span>
   ) : null;
 }
+function nativeItemClick(e: MouseEvent) {
+  return (e.target as Element).closest(nativeGestureTarget) ||
+    // WebKit can emit a compatibility click after a Mac Control-click menu.
+    (e.ctrlKey && !e.metaKey && navigator.platform.startsWith("Mac"));
+}
+
 function targetEvents(
   file: FileRef,
   a: ViewActions,
@@ -127,6 +139,9 @@ function targetEvents(
 ) {
   const editing = a.rename && itemKey(a.rename) === itemKey(file);
   return {
+    ref: (el: HTMLElement | null) => {
+      if (el) fileElements.set(el, file);
+    },
     "data-finder-key": itemKey(file),
     "data-finder-item": file.name,
     "data-drop-source": !file.trashId && file.type === "directory" ? file.source : undefined,
@@ -139,7 +154,7 @@ function targetEvents(
         e.isPrimary &&
         (e.pointerType === "mouse" || (e.target as Element).closest("[data-drag-handle]")) &&
         e.button === 0 &&
-        !(e.target as Element).closest("button,input,a")
+        !(e.target as Element).closest(nativeGestureTarget)
       ) {
         a.prepareDrag(file, e.currentTarget, e.nativeEvent);
       }
@@ -161,15 +176,18 @@ function targetEvents(
       }
     },
     onClick: (e: MouseEvent) => {
-      if (!editing && !a.tap(file, e, selectOnly)) a.select(file, e, group);
+      if (!editing && !nativeItemClick(e) && !a.tap(file, e, selectOnly))
+        a.select(file, e, group);
     },
     onDoubleClick: (e: MouseEvent) => {
-      if (!editing && !a.touch) {
+      if (!editing && !a.touch && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+          !(e.target as Element).closest(nativeGestureTarget)) {
         e.preventDefault();
         a.open(file);
       }
     },
     onContextMenu: (e: MouseEvent) => {
+      if ((e.target as Element).closest(nativeGestureTarget)) return;
       e.preventDefault();
       e.stopPropagation();
       a.menu(e.clientX, e.clientY, file);
@@ -182,18 +200,21 @@ function groupName(file: FileRef, by: string) {
   if (by === "date") return dateText(file.modified).split(" ")[0];
   return "";
 }
-function useViewport() {
+function useViewport(hasPrefix = false) {
   const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 800, height: 400 });
+  const prefixRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 800, height: 400, prefixHeight: 0 });
   useLayoutEffect(() => {
     if (!ref.current) return;
     const el = ref.current;
     let frame = 0;
     const sizeNow = () => {
       const width = el.clientWidth,
-        height = el.clientHeight;
+        height = el.clientHeight,
+        prefixHeight = prefixRef.current?.offsetHeight ?? 0;
       setSize((old) =>
-        old.width === width && old.height === height ? old : { width, height },
+        old.width === width && old.height === height && old.prefixHeight === prefixHeight
+          ? old : { width, height, prefixHeight },
       );
     };
     sizeNow();
@@ -202,12 +223,16 @@ function useViewport() {
       frame = requestAnimationFrame(sizeNow);
     });
     obs.observe(el);
+    if (prefixRef.current) {
+      obs.observe(prefixRef.current);
+      el.scrollTop = 0;
+    }
     return () => {
       cancelAnimationFrame(frame);
       obs.disconnect();
     };
-  }, []);
-  return { ref, ...size };
+  }, [hasPrefix]);
+  return { ref, prefixRef, ...size };
 }
 
 export function ListView({
@@ -218,6 +243,7 @@ export function ListView({
   revision,
   trash = false,
   extraLocation = false,
+  transfers,
 }: {
   rows: FileRef[];
   a: ViewActions;
@@ -226,8 +252,9 @@ export function ListView({
   revision: number;
   trash?: boolean;
   extraLocation?: boolean;
+  transfers?: ReactNode;
 }) {
-  const { ref, height } = useViewport(),
+  const { ref, prefixRef, width, height, prefixHeight } = useViewport(!!transfers),
     [top, setTop] = useState(0),
     [expanded, setExpanded] = useState(new Map<string, FileRef[]>()),
     [treeError, setTreeError] = useState("");
@@ -284,12 +311,20 @@ export function ListView({
     ? ["名稱", "原位置", "刪除日期", "大小"]
     : ["名稱", "修改日期", "大小", extraLocation ? "位置" : "種類"];
   const sortKeys: Sort[] = ["name", "modified", "size", "kind"];
-  const rowHeight = a.mobile ? 44 : 20;
+  const rowHeight = a.mobile ? 44 : 40;
+  const headerHeight = trash ? 32 : 29.5;
+  const headerOffset = 20 + prefixHeight + headerHeight;
+  const kindWidth = Math.max(90, Math.min(200, (width - 40) * .23));
   const limited = visible.length > 250,
-    first = limited ? Math.max(0, Math.floor((top - 28) / rowHeight) - 10) : 0,
+    first = limited ? Math.max(0, Math.floor((top - headerOffset) / rowHeight) - 10) : 0,
     last = limited
       ? Math.min(visible.length, first + Math.ceil(height / rowHeight) + 23)
       : visible.length;
+  const marqueeItems = useMemo(() =>
+    limited ? { rows: visible.map((entry) => entry.file), columns: 1, rowHeight } : undefined,
+    [limited, visible, rowHeight],
+  );
+  const { pointerDown, marquee } = useMarquee(a.selected, a.choose, a.scope, marqueeItems);
   const blanks = Math.max(
     0,
     Math.ceil((height - 28) / rowHeight) - visible.length,
@@ -337,12 +372,14 @@ export function ListView({
   }
   return (
     <div
-      className="finder-list scroll-pane"
+      className={"finder-list scroll-pane" + (trash ? "" : " standard-list")}
       ref={ref}
+      onPointerDown={pointerDown}
       onScroll={(e) => {
         if (limited) setTop(e.currentTarget.scrollTop);
       }}
     >
+      {transfers && <div className="copy-pane-prefix" ref={prefixRef}>{transfers}</div>}
       {treeError && <p role="alert">{treeError}</p>}
       <table>
         <colgroup>
@@ -350,7 +387,9 @@ export function ListView({
             <col
               key={c}
               style={{
-                width: widths ? widths[i] : ["46%", "24.5%", "13%", "16.5%"][i],
+                width: widths ? widths[i] : (trash
+                  ? ["46%", "24.5%", "13%", "16.5%"]
+                  : [undefined, 160, 92, kindWidth + 8])[i],
               }}
             />
           ))}
@@ -371,7 +410,7 @@ export function ListView({
                 <button
                   onClick={() => !trash && sorting.changeSort(sortKeys[i])}
                 >
-                  {c}
+                  <span data-proof-id={i === 0 ? "list-header-name" : c === "種類" ? "list-header-kind" : undefined}>{c}</span>
                   {!trash && sorting.sort === sortKeys[i] && (
                     <SymbolIcon name={sorting.desc ? "down" : "up"} size={10} />
                   )}
@@ -404,12 +443,13 @@ export function ListView({
               <tr
                 key={itemKey(f)}
                 {...targetEvents(f, a, all)}
+                data-marquee-index={limited ? first + i : undefined}
                 className={(first + i) % 2 ? "alternate" : ""}
               >
                 <td>
                   <div
                     className="list-name"
-                    style={{ paddingLeft: 5 + r.depth * 15 }}
+                    style={{ "--list-indent": 8 + r.depth * 15 + "px" } as CSSProperties}
                   >
                     {f.type === "directory" && !trash ? (
                       <button
@@ -431,7 +471,7 @@ export function ListView({
                     ) : (
                       <span className="twisty-gap" />
                     )}
-                    <span data-drag-handle><FinderThumbnail file={f} size={16} /></span>
+                    <span data-drag-handle><FinderThumbnail file={f} size={26} /></span>
                     <Name file={f} a={a} />
                     <Dots item={f} a={a} />
                   </div>
@@ -475,6 +515,7 @@ export function ListView({
           ))}
         </tbody>
       </table>
+      {marquee}
     </div>
   );
 }
@@ -483,70 +524,28 @@ export function IconView({
   rows,
   a,
   group,
+  transfers,
 }: {
   rows: FileRef[];
   a: ViewActions;
   group: string;
+  transfers?: ReactNode;
 }) {
-  const { ref, width, height } = useViewport();
+  const { ref, prefixRef, width, height, prefixHeight } = useViewport(!!transfers);
   const [top, setTop] = useState(0);
-  const [rubber, setRubber] = useState<{
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  } | null>(null);
-  const cols = Math.max(1, Math.floor((width - 24) / 112)),
-    limited = !group && rows.length > 250;
-  const first = limited ? Math.max(0, Math.floor(top / 98) - 2) * cols : 0,
+  const gap = 12;
+  const rowHeight = 107 + gap;
+  const cols = Math.max(1, Math.min(8, Math.floor((width - 40 + gap) / (118 + gap))));
+  const limited = !group && rows.length > 250;
+  const first = limited ? Math.max(0, Math.floor((top - 20 - prefixHeight) / rowHeight) - 2) * cols : 0,
     last = limited
-      ? Math.min(rows.length, first + (Math.ceil(height / 98) + 5) * cols)
+      ? Math.min(rows.length, first + (Math.ceil(height / rowHeight) + 5) * cols)
       : rows.length;
-  function marquee(e: PointerEvent<HTMLDivElement>) {
-    if (
-      e.pointerType !== "mouse" ||
-      e.button !== 0 ||
-      (e.target as HTMLElement).closest("[data-finder-item],input,button")
-    )
-      return;
-    const pane = ref.current!,
-      bounds = pane.getBoundingClientRect(),
-      startX = e.clientX,
-      startY = e.clientY;
-    const startSelection = e.shiftKey ? a.selected : [];
-    if (!e.shiftKey) a.choose([]);
-    const elements = new Map(rows.map((f) => [itemKey(f), f]));
-    const move = (ev: globalThis.PointerEvent) => {
-      const x = Math.min(startX, ev.clientX),
-        y = Math.min(startY, ev.clientY),
-        r = Math.max(startX, ev.clientX),
-        b = Math.max(startY, ev.clientY);
-      if (r - x < 3 && b - y < 3) return;
-      setRubber({
-        x: x - bounds.left + pane.scrollLeft,
-        y: y - bounds.top + pane.scrollTop,
-        w: r - x,
-        h: b - y,
-      });
-      const selected = new Map(startSelection.map((f) => [itemKey(f), f]));
-      for (const el of pane.querySelectorAll<HTMLElement>(
-        "[data-finder-key]",
-      )) {
-        const bb = el.getBoundingClientRect();
-        const file = elements.get(el.dataset.finderKey!);
-        if (file && bb.left < r && bb.right > x && bb.top < b && bb.bottom > y)
-          selected.set(itemKey(file), file);
-      }
-      a.choose([...selected.values()]);
-    };
-    const end = () => {
-      setRubber(null);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end, { once: true });
-  }
+  const marqueeItems = useMemo(() =>
+    limited ? { rows, columns: cols, rowHeight, rowGap: gap, columnGap: gap } : undefined,
+    [limited, rows, cols, rowHeight],
+  );
+  const { pointerDown, marquee } = useMarquee(a.selected, a.choose, a.scope, marqueeItems);
   const groups = useMemo(() => {
     if (!group) return [["", rows.slice(first, last)]] as [string, FileRef[]][];
     const map = new Map<string, FileRef[]>();
@@ -564,23 +563,29 @@ export function IconView({
       onScroll={(e) => {
         if (limited) setTop(e.currentTarget.scrollTop);
       }}
-      onPointerDown={marquee}
+      onPointerDown={pointerDown}
     >
-      {limited && <div style={{ height: Math.floor(first / cols) * 98 }} />}
+      {transfers && <div className="copy-pane-prefix" ref={prefixRef}>{transfers}</div>}
+      {limited && <div style={{ height: Math.floor(first / cols) * rowHeight }} />}
       {groups.map(([label, files]) => (
         <section key={label}>
           {label && <h3>{label}</h3>}
-          <div className="icon-cells">
-            {files.map((f) => (
+          <div className="icon-cells" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+            {files.map((f, i) => (
               <div
                 key={itemKey(f)}
                 role="button"
                 aria-label={f.name}
                 {...targetEvents(f, a, rows)}
+                data-marquee-index={limited ? first + i : undefined}
                 className="icon-cell"
               >
                 <span className="icon-back" data-drag-handle>
-                  <FinderThumbnail file={f} size={64} />
+                  <FinderThumbnail
+                    file={f}
+                    size={64}
+                    suspended={a.refreshing || a.originChanging(f)}
+                  />
                 </span>
                 <span className="icon-title">
                   <Name file={f} a={a} />
@@ -592,19 +597,9 @@ export function IconView({
         </section>
       ))}
       {limited && (
-        <div style={{ height: Math.ceil((rows.length - last) / cols) * 98 }} />
+        <div style={{ height: Math.ceil((rows.length - last) / cols) * rowHeight }} />
       )}
-      {rubber && (
-        <div
-          className="marquee"
-          style={{
-            left: rubber.x,
-            top: rubber.y,
-            width: rubber.w,
-            height: rubber.h,
-          }}
-        />
-      )}
+      {marquee}
     </div>
   );
 }
@@ -646,10 +641,13 @@ function Column({
             key={itemKey(f)}
             role="option"
             {...events}
-            aria-selected={events["aria-selected"] || child === f.path}
             className={"column-row" + (child === f.path ? " ancestor" : "")}
             onClick={(e) => {
-              if (a.tap(f, e)) return;
+              if (
+                nativeItemClick(e) ||
+                (a.rename && itemKey(a.rename) === itemKey(f)) ||
+                a.tap(f, e)
+              ) return;
               if (e.metaKey || e.ctrlKey || e.shiftKey) {
                 a.select(f, e, list);
                 return;
@@ -673,12 +671,14 @@ function Column({
 }
 export function ColumnsView({
   p,
+  rows,
   store,
   revision,
   a,
   sorting,
 }: {
   p: Place;
+  rows: FileRef[];
   store: Directories;
   revision: number;
   a: ViewActions;
@@ -686,23 +686,20 @@ export function ColumnsView({
 }) {
   const container = useRef<HTMLDivElement>(null),
     [width, setWidth] = useState(245);
+  const { pointerDown, marquee } = useMarquee(a.selected, a.choose, a.scope);
   const paths = ["/"];
   for (const seg of p.path.split("/").filter(Boolean))
     paths.push(paths.at(-1) === "/" ? "/" + seg : paths.at(-1) + "/" + seg);
   const selected = a.selected.length === 1 ? a.selected[0] : undefined;
-  const preview =
-    selected &&
-    selected.type !== "directory" &&
-    selected.source === p.source &&
-    parent(selected.path) === p.path
-      ? selected
-      : undefined;
+  const preview = selected && rows.find(
+    (file) => file.type !== "directory" && itemKey(file) === itemKey(selected),
+  );
   useLayoutEffect(() => {
     const c = container.current;
-    if (c) c.scrollLeft = c.scrollWidth - c.clientWidth;
+    if (c && !marquee) c.scrollLeft = c.scrollWidth - c.clientWidth;
   }, [p.path, p.source, preview?.path]);
   return (
-    <div ref={container} className="finder-columns">
+    <div ref={container} className="finder-columns" onPointerDown={pointerDown}>
       {paths.map((path, i) => (
         <div key={p.source + path} className="column-wrap">
           <Column
@@ -733,7 +730,11 @@ export function ColumnsView({
       {preview && (
         <div className="column-preview">
           <div>
-            <FileContents file={preview} />
+            <FileContents
+              file={preview}
+              blocked={a.originChanging(preview)}
+              defer={a.refreshing}
+            />
           </div>
           <Details
             file={preview}
@@ -742,34 +743,40 @@ export function ColumnsView({
           />
         </div>
       )}
+      {marquee}
     </div>
   );
 }
 export function GalleryView({ rows, a }: { rows: FileRef[]; a: ViewActions }) {
-  const file = a.selected[0] || rows[0];
+  const selected = a.selected[0];
+  const file =
+    (selected && rows.find((row) => itemKey(row) === itemKey(selected))) ?? rows[0];
   const strip = useRef<HTMLDivElement>(null);
+  const { pointerDown, marquee } = useMarquee(a.selected, a.choose, a.scope);
   useEffect(() => {
-    strip.current
-      ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [file?.path]);
-  if (!file) return <div className="blank-gallery" />;
+    if (!marquee && a.selected.length === 1)
+      strip.current?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [file?.path, a.selected.length]);
+  if (!file)
+    return <div className="blank-gallery" onPointerDown={pointerDown}>{marquee}</div>;
+  const blocked = a.originChanging(file);
   return (
-    <div className="finder-gallery">
+    <div className="finder-gallery" onPointerDown={pointerDown}>
       <div
         className="gallery-stage"
         onDoubleClick={() => {
-          if (!a.touch) a.open(file);
+          if (!a.touch && !blocked) a.open(file);
         }}
         onClick={(e) => {
           if (
-            !(e.target as Element).closest("button,a,audio,video,iframe") &&
+            !blocked && !(e.target as Element).closest("button,a,audio,video,iframe") &&
             (e.target as Element).closest("[data-preview-content]")
           )
             a.tap(file, e);
         }}
       >
-        <FileContents file={file} large />
+        <FileContents file={file} large blocked={blocked} defer={a.refreshing} />
       </div>
       <div className="gallery-strip" ref={strip}>
         {rows.map((f) => (
@@ -778,19 +785,24 @@ export function GalleryView({ rows, a }: { rows: FileRef[]; a: ViewActions }) {
             title={f.name}
             aria-label={f.name}
             role="option"
-            data-drag-handle
             {...targetEvents(f, a, rows, true)}
-            aria-selected={itemKey(f) === itemKey(file)}
           >
-            <FinderThumbnail file={f} size={f.type.startsWith("image/") ? 50 : 48} />
+            <span data-drag-handle>
+              <FinderThumbnail
+                file={f}
+                size={f.type.startsWith("image/") ? 50 : 48}
+                suspended={a.refreshing || a.originChanging(f)}
+              />
+            </span>
           </div>
         ))}
       </div>
+      {marquee}
       <Details
         file={file}
         mark={a.marks.get(itemKey(file))}
-        onTags={() => a.tags(file)}
-        onMore={(x, y) => a.menu(x, y, file)}
+        onTags={blocked ? undefined : () => a.tags(file)}
+        onMore={blocked ? undefined : (x, y) => a.menu(x, y, file)}
       />
     </div>
   );

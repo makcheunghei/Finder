@@ -141,7 +141,7 @@ export function useFileTaps(scope: string) {
 }
 
 export const nativeGestureTarget =
-  "button,a,input,select,textarea,summary,[contenteditable=true],audio,video,iframe,.file-inspector,.column-preview,.col-resize,.column-grip,thead,[data-preview-content]";
+  "button,a,input,select,textarea,summary,[contenteditable=true],audio,video,iframe,.file-inspector,.column-preview,.col-resize,.column-grip,thead,.copy-window,[data-preview-content]";
 
 // Dispatch the same contextmenu that the mouse uses, on the original file or background.
 // The timer never prevents native scrolling or pinch zoom.

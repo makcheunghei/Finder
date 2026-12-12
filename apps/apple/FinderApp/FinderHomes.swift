@@ -23,6 +23,23 @@ enum FinderSurface {
         ? UIColor(white: 0.165, alpha: 1) : UIColor(white: 0.953, alpha: 1)
     })
 }
+enum PadChrome {
+  static let inset: CGFloat = 14
+  static let height: CGFloat = 66
+  static let paneInset: CGFloat = 20
+  static let paneSpacing: CGFloat = 22
+  static let controlHeight: CGFloat = 34
+  static let topInset: CGFloat = 8
+
+  static func spacing(for width: CGFloat) -> CGFloat { width < 470 ? 4 : 8 }
+  static func height(for caption: CGFloat) -> CGFloat {
+    max(height, topInset + controlHeight + caption + 4)
+  }
+
+  static func caption(_ title: String) -> some View {
+    Text(title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+  }
+}
 struct PadFinder: View {
   let window: FinderDesktopWindow
   @Environment(FinderWorkspace.self) private var work
@@ -30,6 +47,8 @@ struct PadFinder: View {
   @State private var index = 0
   @State private var sidebar = true
   @State private var narrowSidebar = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @ScaledMetric(relativeTo: .caption2) private var chromeCaptionHeight: CGFloat = 14
   private var place: NativePlace { history.indices.contains(index) ? history[index] : .recent }
   private func navigate(_ next: NativePlace) {
     narrowSidebar = false
@@ -41,7 +60,10 @@ struct PadFinder: View {
     GeometryReader { g in
       let wide = g.size.width >= 720
       let buttons = PadHistory(
-        sidebar: { if wide { sidebar.toggle() } else { narrowSidebar.toggle() } },
+        sidebar: {
+          if wide { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { sidebar.toggle() } }
+          else { narrowSidebar.toggle() }
+        },
         back: index > 0 ? { index -= 1 } : nil,
         forward: index + 1 < history.count ? { index += 1 } : nil, newTab: work.desktop.newTab, obscured: narrowSidebar || work.desktop.activeID != window.id)
       HStack(spacing: 0) {
@@ -52,14 +74,15 @@ struct PadFinder: View {
         Group {
           if place == .trash {
             VStack(spacing: 0) {
-              HStack {
-                PadNavigationStrip(title: place.title, history: buttons)
-                FinderAccountMenu()
-              }.padding(.trailing, 10)
+              HStack(alignment: .top) {
+                PadNavigationStrip(title: place.title, history: buttons, compact: g.size.width < 470)
+                FinderAccountMenu().offset(y: (PadChrome.controlHeight - 44) / 2)
+              }.padding(.horizontal, PadChrome.inset).padding(.top, PadChrome.topInset)
+                .frame(height: PadChrome.height(for: chromeCaptionHeight), alignment: .top)
               Divider()
               NavigationStack {
                 TrashScreen(history: buttons).toolbar(.hidden, for: .navigationBar)
-              }
+              }.modifier(FixedCopyProgressInset())
             }
           } else {
             FinderBrowser(place: place, history: buttons, open: navigate)
@@ -89,7 +112,7 @@ struct PadFinder: View {
         Image("File-finder").resizable().frame(width: 30, height: 30)
         Text("Finder").font(.headline)
         Spacer()
-      }.padding(.horizontal, 16).frame(height: 56)
+      }.padding(.horizontal, 16).frame(height: PadChrome.height(for: chromeCaptionHeight))
       ScrollView {
         VStack(alignment: .leading, spacing: 2) {
           row("最近項目", "clock", .recent)
@@ -137,34 +160,49 @@ struct PadFinder: View {
       .background(
         active ? Color.primary.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 8))
     }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+      .finderPointerHighlight(enabled: !active)
       .finderFolderDrop(next.folder, work: work, enter: { navigate(next) })
   }
 }
 struct PadNavigationStrip: View {
   let title: String, history: PadHistory
+  var compact = false
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: compact ? 4 : 8) {
       Button(action: history.sidebar) {
-        Image(systemName: "sidebar.left").frame(width: 31, height: 34)
-      }.accessibilityLabel("側邊欄")
-      HStack(spacing: 0) {
-        Button {
-          history.back?()
+        Image(systemName: "sidebar.left").frame(width: 44, height: 44).contentShape(Rectangle())
+          .finderPointerHighlight(shape: Capsule())
+      }.accessibilityLabel("側邊欄").frame(height: PadChrome.controlHeight)
+      if compact {
+        Menu {
+          Button("返回", systemImage: "chevron.backward") { history.back?() }.disabled(history.back == nil)
+          Button("前進", systemImage: "chevron.forward") { history.forward?() }.disabled(history.forward == nil)
         } label: {
-          Image(systemName: "chevron.backward").frame(width: 32, height: 34)
-        }.disabled(history.back == nil).accessibilityLabel("返回")
-        Divider().frame(height: 16)
-        Button {
-          history.forward?()
-        } label: {
-          Image(systemName: "chevron.forward").frame(width: 32, height: 34)
-        }.disabled(history.forward == nil).accessibilityLabel("前進")
-      }.background(.regularMaterial, in: Capsule())
+          Image(systemName: "chevron.backward").frame(width: 34, height: PadChrome.controlHeight)
+            .background(.regularMaterial, in: Capsule()).finderPointerHighlight(shape: Capsule())
+        }.accessibilityLabel("導覽")
+      } else {
+        HStack(spacing: 0) {
+          Button {
+            history.back?()
+          } label: {
+            Image(systemName: "chevron.backward").frame(width: 31, height: PadChrome.controlHeight)
+              .finderPointerHighlight(shape: Capsule())
+          }.disabled(history.back == nil).accessibilityLabel("返回")
+          Divider().frame(height: 16)
+          Button {
+            history.forward?()
+          } label: {
+            Image(systemName: "chevron.forward").frame(width: 31, height: PadChrome.controlHeight)
+              .finderPointerHighlight(shape: Capsule())
+          }.disabled(history.forward == nil).accessibilityLabel("前進")
+        }.background(.regularMaterial, in: Capsule())
+      }
       Text(title).font(.headline).lineLimit(1).truncationMode(.middle).accessibilityAddTraits(
         .isHeader)
       Spacer(minLength: 0)
-      NativeCopyButton()
-    }.buttonStyle(.plain).padding(.leading, 12).frame(minHeight: 50)
+      NativeCopyButton(pad: true).frame(height: PadChrome.controlHeight)
+    }.buttonStyle(.plain).frame(height: PadChrome.controlHeight)
   }
 }
 enum PhoneTab: Hashable { case browse, recent, search }

@@ -35,18 +35,21 @@ function Tool({
   onClick,
   disabled,
   active,
+  proofId,
 }: {
   name: string;
   glyph: Glyph;
   onClick: (button: HTMLButtonElement) => void;
   disabled?: boolean;
   active?: boolean;
+  proofId?: string;
 }) {
   return (
     <button
       type="button"
       aria-label={name}
       aria-pressed={active}
+      data-proof-id={proofId}
       title={name}
       disabled={disabled}
       onClick={(e) => onClick(e.currentTarget)}
@@ -159,6 +162,7 @@ export function Toolbar({
                 name={v.label}
                 glyph={v.glyph}
                 active={view === v.view}
+                proofId={"view-" + v.view}
                 onClick={() => changeView(v.view)}
               />
             ))}

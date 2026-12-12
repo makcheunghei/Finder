@@ -218,7 +218,10 @@ struct NativeDesktop: View {
     }.background {
       if pad { PadDropScene(work: work).allowsHitTesting(false).accessibilityHidden(true) }
     }
-    .onChange(of: desktop.activeID) { work.itemDrops.clearHover() }
+    .onChange(of: desktop.activeID) {
+      work.itemDrops.clearPointerHover()
+      work.itemDrops.clearHover()
+    }
     .onChange(of: work.browserKeysAvailable) { _, allowed in if !allowed { work.itemDrops.reset() }
     }
     .onChange(of: phase) { _, phase in if phase != .active { work.itemDrops.reset() } }
@@ -418,6 +421,7 @@ private struct DesktopDock: View {
       Divider().frame(width: dividerWidth, height: 28)
       Button(action: desktop.newTab) {
         Image(systemName: "plus").frame(width: 44, height: 44).contentShape(Rectangle())
+          .finderPointerHighlight(shape: Capsule(), enabled: UIDevice.current.userInterfaceIdiom == .pad)
       }.keyboardShortcut("t", modifiers: .command)
         .accessibilityLabel("新增分頁").accessibilityIdentifier("newFinderTab")
     }
@@ -427,7 +431,7 @@ private struct DesktopDock: View {
     .accessibilityElement(children: .contain).accessibilityIdentifier("finderDock")
     .disabled(
       !work.isCurrent || work.sheet != nil || work.preview != nil || work.pickingFiles
-        || work.issue != nil || work.copies.expanded)
+        || work.issue != nil || work.transferSheetPresented)
   }
 }
 
@@ -453,6 +457,7 @@ private struct DockTile: View {
         Text(window.title).font(.system(size: 10)).lineLimit(1).truncationMode(.middle)
       }.padding(.horizontal, 3).frame(width: 64, height: 44).contentShape(Rectangle())
         .background(active ? Color.accentColor.opacity(0.16) : .clear, in: Capsule())
+        .finderPointerHighlight(shape: Capsule(), enabled: !active && UIDevice.current.userInterfaceIdiom == .pad)
     }
     .finderFolderDrop(
       window.document == nil ? window.place?.folder : nil, work: work, priority: 50,

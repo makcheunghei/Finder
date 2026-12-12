@@ -102,11 +102,11 @@ struct TrashScreen: View {
         }.padding()
       }
     }.finderDockPane().padKeys(
-      active: history?.obscured == false && work.fileKeysAvailable && editor == nil
+      active: history?.obscured == false && work.browserKeysAvailable && editor == nil
         && !confirmEmpty && !confirmPurge
     ) {
-      if work.copies.expanded { return [work.undoDeletionKey] }
       var keys = (history?.keys ?? []) + [work.undoDeletionKey]
+      if let closePanel = work.transferPanelCloseKey { keys.append(closePanel) }
       if !items.isEmpty {
         for (input, step, title) in [
           (UIKeyCommand.inputUpArrow, -1, "向上"), (UIKeyCommand.inputDownArrow, 1, "向下"),
@@ -128,11 +128,13 @@ struct TrashScreen: View {
           })
       }
       if selecting {
-        keys.append(
-          PadKey("取消選取", UIKeyCommand.inputEscape) {
-            selecting = false
-            selection = []
-          })
+        if work.transferPanelCloseKey == nil {
+          keys.append(
+            PadKey("取消選取", UIKeyCommand.inputEscape) {
+              selecting = false
+              selection = []
+            })
+        }
         if !selected.isEmpty && selected.allSatisfy({ work.rights($0.source)?.create == true }) {
           keys.append(PadKey("放回原處", "\u{8}", .command) { batch(purge: false) })
         }

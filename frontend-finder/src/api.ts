@@ -160,12 +160,17 @@ export function formatSize(n: number) {
     units[i]
   );
 }
+export const archiveSuffix = /\.(?:zip|rar|7z|tar\.gz|tgz|tar)$/i;
+
+export function isArchive(item: Entry) {
+  return item.type !== "directory" && archiveSuffix.test(item.name);
+}
 export function iconName(item: Entry) {
   if (item.type === "directory") return "folder";
+  if (isArchive(item)) return "zip";
   const ext = item.name.split(".").pop()?.toLowerCase() || "";
   return [
     "pdf",
-    "zip",
     "mp4",
     "dmg",
     "py",

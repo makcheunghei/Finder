@@ -23,6 +23,11 @@ struct FinderItem: Identifiable, Hashable {
   let entry: Entry
   var id: FolderAddress { address }
   var name: String { entry.name }
+  func actionItems(in items: [FinderItem], selected: Set<FolderAddress>) -> [FinderItem] {
+    guard selected.contains(id) else { return [self] }
+    let group = items.filter { selected.contains($0.id) }
+    return group.contains(where: { $0.id == id }) ? group : [self]
+  }
   var type: UTType {
     UTType(mimeType: entry.type) ?? UTType(filenameExtension: (name as NSString).pathExtension)
       ?? .data
@@ -36,19 +41,24 @@ struct FinderItem: Identifiable, Hashable {
     if type.conforms(to: .audio) { return "音訊" }
     return type.localizedDescription ?? "文件"
   }
-  var iconName: String {
-    if entry.isFolder { return "finder-folder" }
-    let ext = (name as NSString).pathExtension.lowercased()
-    if ext == "jpeg" { return "jpg" }
-    return [
-      "pdf", "zip", "mp4", "mov", "dmg", "py", "json", "md", "txt", "jpg", "png", "heic", "mp3",
-      "docx", "xlsx", "rtf", "html",
-    ].contains(ext) ? ext : "document"
-  }
+  var archiveStem: String? { entry.archiveStem }
+  var iconName: String { entry.iconName }
   static func folder(_ address: FolderAddress, title: String? = nil) -> FinderItem {
     .init(
       address: address,
       entry: Entry(name: title ?? address.name, type: "directory", size: 0, modified: nil))
+  }
+}
+extension Entry {
+  var iconName: String {
+    if isFolder { return "finder-folder" }
+    if archiveStem != nil { return "zip" }
+    let ext = (name as NSString).pathExtension.lowercased()
+    if ext == "jpeg" { return "jpg" }
+    return [
+      "pdf", "mp4", "mov", "dmg", "py", "json", "md", "txt", "jpg", "png", "heic", "mp3",
+      "docx", "xlsx", "rtf", "html",
+    ].contains(ext) ? ext : "document"
   }
 }
 struct FinderMark: Decodable {
@@ -155,7 +165,7 @@ struct NativeFileIcon: View {
     .frame(width: size, height: size).accessibilityHidden(true)
     .task(id: item) {
       thumbnail = nil
-      guard item.type.conforms(to: .image) else { return }
+      guard item.archiveStem == nil, item.type.conforms(to: .image) else { return }
       let image = try? await client.thumbnail(item)
       if !Task.isCancelled { thumbnail = image }
     }

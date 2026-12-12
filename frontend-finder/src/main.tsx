@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { APIError, base, config, request, type User } from "./api";
 import {
@@ -87,6 +88,8 @@ function App() {
     );
   const authority = useRef(accessKey(user));
   const inFlight = useRef<AbortController | null>(null);
+  const changingSession = useRef(false);
+  const [sessionChange, setSessionChange] = useState<"switch" | "logout" | null>(null);
   const [checking, setChecking] = useState(false);
   const bootstrap = useCallback(async (guardWorkspace = false) => {
     inFlight.current?.abort();
@@ -128,13 +131,60 @@ function App() {
       }
     }
   }, []);
+  async function finishSessionChange() {
+    delete window.finderFirstDirectory;
+    history.replaceState(null, "", base);
+    await bootstrap(true);
+  }
+  async function switchAccount(username: string) {
+    if (changingSession.current) return;
+    changingSession.current = true;
+    inFlight.current?.abort();
+    delete window.finderFirstDirectory;
+    // The response can change the cookie before its promise resumes in the UI.
+    flushSync(() => setSessionChange("switch"));
+    try {
+      await request("auth/accounts/switch", { method: "POST", json: { username } });
+      announceSession();
+      await finishSessionChange();
+    } catch (e) {
+      if (e instanceof APIError && e.status === 401)
+        setAdding({ username, setup: false, changed: finishSessionChange });
+      else setFatal("未能切換帳戶，請再試。");
+    } finally {
+      changingSession.current = false;
+      setSessionChange(null);
+    }
+  }
+  async function logout(username: string) {
+    if (changingSession.current) return;
+    changingSession.current = true;
+    inFlight.current?.abort();
+    // Stop workspace polling and previews before revoking their session.
+    flushSync(() => setSessionChange("logout"));
+    try {
+      await request("auth/logout", { method: "POST" });
+      delete window.finderFirstDirectory;
+      history.replaceState(null, "", base);
+      authority.current = "";
+      setChecking(false);
+      setUser(null);
+      nextLogin(username);
+      announceSession();
+    } catch {
+      await bootstrap(true);
+    } finally {
+      changingSession.current = false;
+      setSessionChange(null);
+    }
+  }
   useEffect(() => {
     if (!hash && !config.finderUser) void bootstrap();
     return () => inFlight.current?.abort();
   }, [hash, bootstrap]);
   const signedIn = !!user;
   useEffect(() => {
-    if (!signedIn || fatal || hash || adding) return;
+    if (!signedIn || fatal || hash || adding || sessionChange) return;
     if (oauthReturn) {
       location.replace(oauthReturn);
     } else if (openMCP) {
@@ -143,11 +193,11 @@ function App() {
       history.replaceState(history.state, "", entry);
       setOpenMCP(false);
     }
-  }, [signedIn, fatal, hash, adding, oauthReturn, openMCP]);
+  }, [signedIn, fatal, hash, adding, sessionChange, oauthReturn, openMCP]);
   useEffect(() => {
-    if (!signedIn || hash || adding) return;
+    if (!signedIn || hash || adding || sessionChange) return;
     const foreground = () => {
-      if (!document.hidden) void bootstrap(true);
+      if (!document.hidden && !changingSession.current) void bootstrap(true);
     };
     const visibility = () => {
       if (document.hidden) {
@@ -159,7 +209,7 @@ function App() {
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("finder-session-expired", foreground);
     const timer = setInterval(() => {
-      if (!document.hidden && !inFlight.current) void bootstrap();
+      if (!document.hidden && !inFlight.current && !changingSession.current) void bootstrap();
     }, 60000);
     return () => {
       clearInterval(timer);
@@ -167,7 +217,7 @@ function App() {
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("finder-session-expired", foreground);
     };
-  }, [signedIn, hash, adding, bootstrap]);
+  }, [signedIn, hash, adding, sessionChange, bootstrap]);
   const visibleUser = useMemo(
     () =>
       user && {
@@ -181,6 +231,12 @@ function App() {
       <Suspense fallback={null}>
         <SharedPage hash={hash} />
       </Suspense>
+    );
+  if (sessionChange)
+    return (
+      <div className="empty" role="status">
+        {sessionChange === "logout" ? "登出中⋯" : "切換帳戶中⋯"}
+      </div>
     );
   if (fatal)
     return (
@@ -196,8 +252,7 @@ function App() {
         initialUsername={adding.username}
         forceSetup={adding.setup}
         cancel={() => {
-          void bootstrap(true);
-          setAdding(null);
+          void bootstrap(true).finally(() => setAdding(null));
         }}
         done={async () => {
           await adding.changed();
@@ -219,16 +274,9 @@ function App() {
         key={accessKey(user)}
         user={visibleUser}
         openMCP={openMCP}
-        onSessionChanged={bootstrap}
-        logout={async () => {
-          await request("auth/logout", { method: "POST" });
-          nextLogin(user.username);
-          announceSession();
-          inFlight.current?.abort();
-          authority.current = "";
-          setChecking(false);
-          setUser(null);
-        }}
+        onSessionChanged={finishSessionChange}
+        switchAccount={switchAccount}
+        logout={() => logout(user.username)}
       />
     </div>
   );

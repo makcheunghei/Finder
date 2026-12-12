@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -8,9 +9,10 @@ import {
   type MouseEvent,
 } from "react";
 import {
-  base,
+  archiveSuffix,
   basename,
   endpoint,
+  isArchive,
   join,
   parent,
   request,
@@ -19,6 +21,7 @@ import {
 } from "./api";
 import {
   dateText,
+  dirKey,
   Directories,
   folder,
   itemKey,
@@ -35,6 +38,7 @@ import {
 } from "./finder-data";
 import { AccountMenu, Sidebar, Toolbar, DropTab, views } from "./FinderChrome";
 import { ContextMenu, Info, QuickLook, type MenuEntry } from "./FinderPanels";
+import { ArchivePreview, ArchiveDestination } from "./ArchivePreview";
 import { BatchRename } from "./BatchRename";
 import { FinderDialog, type DialogSpec } from "./FinderDialog";
 import {
@@ -120,18 +124,20 @@ export function FinderWindow({
   user,
   logout,
   onSessionChanged,
+  switchAccount,
   openMCP = false,
 }: {
   user: User;
   logout: () => Promise<void>;
   onSessionChanged: () => void | Promise<void>;
+  switchAccount: (username: string) => Promise<void>;
   openMCP?: boolean;
 }) {
   const {
     tabs,
     tab,
     place,
-    choose,
+    choose: setSelection,
     go,
     step,
     openTab,
@@ -142,10 +148,7 @@ export function FinderWindow({
     setSearchOpen,
     setAllSources,
   } = useTabs(user);
-  const selected = tab.selection,
-    title = titleFor(place, user.username);
-  const selectionNow = useRef(selected);
-  selectionNow.current = selected;
+  const title = titleFor(place, user.username);
   const { device, touch, isTouchClick } = useFinderInput();
   const [touchSelecting, setTouchSelecting] = useState(false);
   const scopes = user.scopes || [],
@@ -157,7 +160,7 @@ export function FinderWindow({
     [revision, setRevision] = useState(0);
   const [batch, setBatch] = useState<FileRef[] | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null),
-    [dialog, setDialog] = useState<DialogSpec | null>(null);
+    [dialog, setDialog] = useState<DialogSpec | { action: "extract"; file: FileRef } | null>(null);
   const [info, setInfo] = useState<FileRef | null>(null),
     [quick, setQuick] = useState<FileRef | null>(null),
     [rename, setRename] = useState<FileRef | null>(null);
@@ -172,19 +175,13 @@ export function FinderWindow({
     [showPath, togglePath] = useFlag("path-bar", true),
     [showTabs, toggleTabBar] = useFlag("tab-bar", false);
   const [sidebar, setSidebar] = useState(() => innerWidth >= 720),
-    [width, setWidth] = useState(() =>
-      Math.min(
-        330,
-        Math.max(
-          140,
-          Number(localStorage.getItem("finder-sidebar-width")) || 161,
-        ),
-      ),
-    );
+    [width, setWidth] = useState(() => {
+      const saved = Number(localStorage.getItem("finder-sidebar-width"));
+      return saved > 0 ? Math.min(330, Math.max(140, saved)) : null;
+    });
   const [hidden, setHidden] = useState(!!user.showHidden);
   const [documents, setDocuments] = useState<OpenDocument[]>([]);
   const [activeDocument, setActiveDocument] = useState<string | null>(null);
-  const [switchingSession, setSwitchingSession] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
   const [accountPanel, setAccountPanel] = useState<
     "帳號" | "設定" | "MCP" | null
@@ -207,6 +204,15 @@ export function FinderWindow({
     anchor = useRef(""),
     browser = useRef<HTMLDivElement>(null);
   const uploadAt = useRef<Place | null>(null);
+  const current = useDirectory(
+    store,
+    place.kind === "folder" ? place.source : "",
+    place.path,
+    revision,
+  );
+  const selected = tab.selection;
+  const selectionNow = useRef(selected);
+  selectionNow.current = selected;
   const inputScope = JSON.stringify([
     tab.id,
     placeKey(place),
@@ -214,19 +220,15 @@ export function FinderWindow({
     search,
   ]);
   const fileTap = useFileTaps(inputScope);
-  useFolderLongPress(browser, inputScope, !quick && !info && !dialog && !batch);
+  useFolderLongPress(
+    browser, inputScope, !current.denied && !quick && !info && !dialog && !batch,
+  );
   useEffect(() => {
     const wide = matchMedia("(min-width: 720px)");
     const update = () => setSidebar(wide.matches);
     wide.addEventListener("change", update);
     return () => wide.removeEventListener("change", update);
   }, []);
-  const current = useDirectory(
-    store,
-    place.kind === "folder" ? place.source : "",
-    place.path,
-    revision,
-  );
   const library = useLibrary(
       revision,
       place.kind === "recent" || place.kind === "tag",
@@ -259,6 +261,7 @@ export function FinderWindow({
     revision,
   );
   const rows = useMemo(() => {
+    if (current.denied) return current.rows;
     const sorted =
       place.kind === "recent" && sort === "name" && !desc
         ? [...found.rows]
@@ -272,13 +275,15 @@ export function FinderWindow({
     return group
       ? sorted.sort((a, b) => label(a).localeCompare(label(b), "zh-HK"))
       : sorted;
-  }, [found.rows, sort, desc, group, place.kind]);
+  }, [current.denied, current.rows, found.rows, sort, desc, group, place.kind]);
   const isTrash = place.kind === "trash",
     isFolder = place.kind === "folder",
-    canCreate = isFolder && !!rights(place.source).create;
+    canCreate = isFolder && !current.denied && !!rights(place.source).create;
   const placeError = isTrash
     ? trash.error
-    : searching
+    : current.denied
+      ? current.error
+      : searching
       ? found.error
       : place.kind === "tag" || place.kind === "recent"
         ? library.error
@@ -330,6 +335,22 @@ export function FinderWindow({
     anchor.current = "";
     setTouchSelecting(false);
   }, [tab.id, placeKey(place)]);
+  useLayoutEffect(() => {
+    if (!current.denied) return;
+    choose([]);
+    setMenu(null);
+    setRename(null);
+    setInfo(null);
+    setQuick(null);
+    setBatch(null);
+    setDialog(null);
+    setTouchSelecting(false);
+    cancelPointerDrag.current?.();
+    dragOrigin.current = null;
+    dragging.current = null;
+    setArtwork(null);
+    if (browser.current) browser.current.draggable = false;
+  }, [current.denied, tab.id]);
   useEffect(() => {
     function disarm() {
       dragOrigin.current = null;
@@ -360,6 +381,11 @@ export function FinderWindow({
       events.abort();
     };
   }, []);
+  function choose(files: FileRef[]) {
+    const last = files.at(-1);
+    anchor.current = last ? itemKey(last) : "";
+    setSelection(files);
+  }
   function navigate(p: Place, s: FileRef[] = []) {
     setMenu(null);
     setSearchOpen(false);
@@ -376,9 +402,9 @@ export function FinderWindow({
     const id = itemKey(f),
       at = ordered.findIndex((v) => itemKey(v) === id),
       start = ordered.findIndex((v) => itemKey(v) === anchor.current);
-    if (e.shiftKey && start >= 0) {
+    if (e.shiftKey && start >= 0 && at >= 0) {
       const range = ordered.slice(Math.min(at, start), Math.max(at, start) + 1);
-      choose(
+      setSelection(
         e.metaKey || e.ctrlKey
           ? [
               ...new Map(
@@ -389,7 +415,7 @@ export function FinderWindow({
       );
     } else {
       anchor.current = id;
-      choose(
+      setSelection(
         e.metaKey || e.ctrlKey
           ? selected.some((v) => itemKey(v) === id)
             ? selected.filter((v) => itemKey(v) !== id)
@@ -401,14 +427,22 @@ export function FinderWindow({
   function openMenu(x: number, y: number, f?: FileRef, destination?: Place) {
     let files: FileRef[] = [];
     if (f) {
-      files = selected.some((v) => itemKey(v) === itemKey(f)) ? selected : [f];
-      choose(files);
+      if (selectedKeys.has(itemKey(f))) files = selected;
+      else {
+        files = [f];
+        choose(files);
+      }
     }
     setMenu({ x, y, type: f ? "item" : "background", files, destination });
   }
   function showQuick(f: FileRef) {
     if (f.trashId) return;
-    choose([f]);
+    if (isArchive(f) && !rights(f.source).download) {
+      setQuick(null);
+      setError("你沒有下載權限，無法預覽此壓縮檔。");
+      return;
+    }
+    if (!selectedKeys.has(itemKey(f))) choose([f]);
     setQuick(f);
     if (f.type !== "directory")
       void library.edit(f, "opened").catch((e) => setError(errorText(e)));
@@ -446,8 +480,8 @@ export function FinderWindow({
       navigate(folder(f.source, f.path));
       return;
     }
-    if (canExpand(f)) {
-      expandArchive(f);
+    if (isArchive(f)) {
+      showQuick(f);
       return;
     }
     openDocument(f);
@@ -460,10 +494,13 @@ export function FinderWindow({
     quick ? parent(quick.path) : "/",
     revision,
   );
-  const sequence = useMemo(
-    () => (needsSiblings ? order(nearby.rows, sort, desc) : rows),
-    [needsSiblings, nearby.rows, sort, desc, rows],
-  );
+  const sequence = useMemo(() => {
+    if (
+      selected.length > 1 && quick &&
+      selected.some((f) => itemKey(f) === itemKey(quick))
+    ) return selected;
+    return needsSiblings ? order(nearby.rows, sort, desc) : rows;
+  }, [selected, quick, needsSiblings, nearby.rows, sort, desc, rows]);
   const previewIndex = quick
     ? sequence.findIndex((f) => itemKey(f) === itemKey(quick))
     : -1;
@@ -576,29 +613,45 @@ export function FinderWindow({
       );
     });
   }
-  function canExpand(f: FileRef) {
-    return (
-      !f.trashId &&
-      f.type !== "directory" &&
-      /\.(zip|tgz|tar\.gz)$/i.test(f.name) &&
-      !!rights(f.source).create &&
-      !!rights(f.source).download
-    );
+  async function extract(f: FileRef, destination: Place, name?: string) {
+    if (!destinationSources([f], false).includes(destination.source))
+      throw Error("你沒有權限解壓縮至此位置。");
+    await copies.submit("extract", [{
+      fromSource: f.source,
+      fromPath: f.path,
+      toSource: destination.source,
+      toPath: name ? join(destination.path, name) : destination.path,
+      directory: true,
+      ...(!name && { existingDirectory: true }),
+    }], name ? { autoName: true } : {});
   }
-  function expandArchive(f: FileRef) {
-    const stem = f.name.replace(/\.(zip|tgz|tar\.gz)$/i, "") || "封存";
-    void run(async () => {
-      await copies.submit(
-        "extract",
-        [
-          {
-            ...copyTarget(f, folder(f.source, parent(f.path)), stem),
-            directory: true,
-          },
-        ],
-        { autoName: true },
-      );
-    });
+  function extractionActions(f: FileRef) {
+    const destinations = destinationSources([f], false);
+    const here = folder(f.source, parent(f.path));
+    const base = f.name.replace(archiveSuffix, "").trim();
+    const stem = validName(base) && !/\p{Cc}/u.test(base) ? base : "封存";
+    const local = (name?: string) => {
+      setQuick(null);
+      void run(() => extract(f, here, name));
+    };
+    return [
+      {
+        label: "解壓縮至目前位置",
+        disabled: busy || !destinations.includes(f.source),
+        run: () => local(),
+      },
+      {
+        label: "解壓縮至「" + stem + "」",
+        disabled: busy || !destinations.includes(f.source),
+        run: () => local(stem),
+        primary: true,
+      },
+      {
+        label: "選擇位置…",
+        disabled: busy || !destinations.length,
+        run: () => setDialog({ action: "extract", file: f }),
+      },
+    ];
   }
   function archive(items: FileRef[]) {
     const f = items[0],
@@ -628,7 +681,8 @@ export function FinderWindow({
           (f) => !move || f.source !== p.source || parent(f.path) !== p.path,
         )
         .map((f) => copyTarget(f, p));
-      if (targets.length) await copies.submit(move ? "move" : "copy", targets);
+      if (!targets.length) return;
+      await copies.submit(move ? "move" : "copy", targets);
       if (move) setClipboard([]);
       choose([]);
     });
@@ -685,6 +739,12 @@ export function FinderWindow({
     const files = Array.from(e.dataTransfer.files);
     if (files.length) void upload(files, p);
   }
+  function columnDestination(target: Element) {
+    const column = target.closest<HTMLElement>("[data-column-path]");
+    return column
+      ? folder(column.dataset.columnSource!, column.dataset.columnPath!)
+      : undefined;
+  }
   function directTargetAt(x: number, y: number): FileDropTarget | null {
     const hit = document.elementFromPoint(x, y);
     const pane = browser.current;
@@ -714,12 +774,11 @@ export function FinderWindow({
     }
     const dest = hit.closest<HTMLElement>("[data-drop-source][data-drop-path]");
     const col = hit.closest<HTMLElement>("[data-column-path]");
-    if (!dest && !pane.contains(hit)) return null;
+    if (!dest && (!pane.contains(hit) || hit.closest(nativeGestureTarget)))
+      return null;
     const p = dest
       ? folder(dest.dataset.dropSource!, dest.dataset.dropPath!)
-      : col
-        ? folder(col.dataset.columnSource!, col.dataset.columnPath!)
-        : place;
+      : columnDestination(hit) ?? place;
     return {
       el: dest ?? col ?? pane,
       place: p,
@@ -735,9 +794,7 @@ export function FinderWindow({
     pointer: PointerEvent,
   ) {
     if (!browser.current) return;
-    const files = selected.some((f) => itemKey(f) === itemKey(file))
-      ? selected
-      : [file];
+    const files = selectedKeys.has(itemKey(file)) ? selected : [file];
     if (files.some((f) => f.trashId || f.path === "/")) return;
     const source =
       [...item.querySelectorAll("img")].find(
@@ -785,7 +842,6 @@ export function FinderWindow({
   }
   function drag(e: DragEvent<HTMLDivElement>) {
     // The pane outlives its rows during directory refresh and spring-loaded tab switches.
-    if (e.target !== e.currentTarget) return;
     const origin = dragOrigin.current;
     const image = dragPreview.current;
     if (!origin || origin.scope !== inputScope || !image) {
@@ -820,6 +876,49 @@ export function FinderWindow({
     } catch (e) {
       setError(errorText(e));
     }
+  }
+  function destinationSources(items: readonly FileRef[], move: boolean) {
+    return sources.filter((source) => {
+      const target = rights(source);
+      return !!target.view && !!target.create && items.length > 0 &&
+        items.every((file) => {
+          if (file.trashId || file.path === "/") return false;
+          const origin = rights(file.source);
+          return !!origin.view && (!move || !!origin.delete) &&
+            (move && file.source === source || !!origin.download);
+        });
+    });
+  }
+  function openDestination(action: "copy" | "move", items: FileRef[]) {
+    const files = items.map((file) => ({ ...file }));
+    setDialog({ action, files, file: files.length === 1 ? files[0] : undefined });
+  }
+  async function submitDestination(
+    action: "copy" | "move",
+    files: FileRef[],
+    source: string,
+    value: string,
+    requestId: string,
+  ) {
+    const move = action === "move";
+    const multiple = files.length > 1;
+    if (!absolutePath(value) || value.includes("\0"))
+      throw Error("請輸入由 / 開始的目的路徑。");
+    const path = "/" + value.split("/").filter(Boolean).join("/");
+    const name = basename(path);
+    if (!multiple && (path === "/" || value.endsWith("/") || !validName(name)))
+      throw Error("請輸入包括檔名的完整目的路徑。");
+    const destination = folder(source, multiple ? path : parent(path));
+    if (!destinationSources(files, move).includes(source))
+      throw Error("你沒有權限將所有已選項目傳送到此位置。");
+    if (files.some((file) => file.source === source && file.type === "directory" &&
+      (destination.path === file.path || destination.path.startsWith(file.path + "/"))
+    )) throw Error("無法將資料夾放入自身或其子資料夾。");
+    const targets = files
+      .map((file) => copyTarget(file, destination, multiple ? file.name : name))
+      .filter((target) => !move ||
+        target.fromSource !== target.toSource || target.fromPath !== target.toPath);
+    if (targets.length) await copies.submit(action, targets, { requestId });
   }
   async function execute(
     spec: DialogSpec,
@@ -896,24 +995,9 @@ export function FinderWindow({
         break;
       case "move":
       case "copy":
-        if (
-          !f ||
-          !absolutePath(val) ||
-          val === "/" ||
-          !validName(basename(val))
-        )
-          throw Error("請輸入包括檔名的完整目的路徑。");
-        if (spec.action === "copy")
-          await copies.enqueue([
-            copyTarget(f, folder(dest, parent(val)), basename(val)),
-          ]);
-        else
-          await copies.submit(
-            "move",
-            [copyTarget(f, folder(dest, parent(val)), basename(val))],
-            { requestId: id },
-          );
-        break;
+        await submitDestination(spec.action, spec.files ?? (f ? [f] : []), dest, val, id);
+        refresh();
+        return;
     }
     choose([]);
     refresh();
@@ -939,15 +1023,6 @@ export function FinderWindow({
       setError(errorText(e));
     }
   }
-  async function signOut() {
-    try {
-      await logout();
-      delete window.finderFirstDirectory;
-      history.replaceState(null, "", base);
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }
   function closeAccountPanel() {
     setAccountPanel(null);
     requestAnimationFrame(() =>
@@ -966,8 +1041,16 @@ export function FinderWindow({
   const actions: ViewActions = {
     selected,
     selectedKeys,
+    refreshing: current.refreshing,
+    originChanging: (file) => {
+      for (let p = file.path; p !== "/"; p = parent(p)) {
+        if (copies.changing.has(dirKey(file.source, p))) return true;
+      }
+      return false;
+    },
     touch,
     mobile: device !== "desktop",
+    scope: inputScope,
     tap: (file, e, selectOnly = false) => {
       if (!isTouchClick(e) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
         return false;
@@ -989,7 +1072,7 @@ export function FinderWindow({
           e,
           itemKey(file),
           () => (selectOnly ? choose([file]) : showQuick(file)),
-          () => openDocument(file),
+          () => open(file),
         );
       }
       return true;
@@ -1098,7 +1181,7 @@ export function FinderWindow({
         return list;
       }
       add("開啟", () => open(f), "⌘O");
-      if (single && touch && f.type !== "directory")
+      if (single && touch && f.type !== "directory" && !isArchive(f))
         add("在獨立視窗開啟", () => openDocument(f));
       if (single && f.type === "directory")
         add("在新分頁開啟", () => openTab(folder(f.source, f.path)));
@@ -1113,7 +1196,10 @@ export function FinderWindow({
             setBatch([...items]),
           );
       }
-      if (single && canExpand(f)) add("解壓縮", () => expandArchive(f));
+      if (single && isArchive(f) && rights(f.source).download) {
+        add("預覽壓縮檔", () => showQuick(f));
+        list.push(...extractionActions(f));
+      }
       if (
         items.every(
           (v) =>
@@ -1143,11 +1229,10 @@ export function FinderWindow({
         add("在上層資料夾顯示", () => reveal(f));
       list.push(separator);
       if (f.path !== "/") add("複製", () => copy(items), "⌘C");
-      if (single && f.path !== "/" && rights(f.source).download) {
-        add("複製至…", () => setDialog({ action: "copy", file: f }));
-        if (allWrite)
-          add("搬移至…", () => setDialog({ action: "move", file: f }));
-      }
+      if (destinationSources(items, false).length)
+        add("複製至…", () => openDestination("copy", items));
+      if (destinationSources(items, true).length)
+        add("搬移至…", () => openDestination("move", items));
       if (single && f.type === "directory" && f.path !== "/") {
         const fav = !!library.map.get(itemKey(f))?.favorite;
         add(fav ? "從側邊欄移除" : "加入側邊欄", () => {
@@ -1237,7 +1322,7 @@ export function FinderWindow({
       list.push(separator);
       options();
       list.push(separator);
-      add("登出", () => void signOut());
+      add("登出", () => void logout());
     }
     return list;
   }
@@ -1426,7 +1511,8 @@ export function FinderWindow({
             ];
           if (e.shiftKey) {
             const start = rows.findIndex((v) => itemKey(v) === anchor.current);
-            choose(
+            if (start < 0) anchor.current = itemKey(focus ?? next);
+            setSelection(
               start < 0
                 ? [next]
                 : rows.slice(
@@ -1503,9 +1589,11 @@ export function FinderWindow({
     if (innerWidth < 720) return;
     e.preventDefault();
     const start = e.clientX;
-    let w = width;
+    const startWidth = width ?? e.currentTarget.parentElement
+      ?.querySelector(".finder-sidebar")?.getBoundingClientRect().width ?? 205;
+    let w = startWidth;
     const move = (ev: globalThis.PointerEvent) => {
-      w = Math.max(140, Math.min(330, width + ev.clientX - start));
+      w = Math.max(140, Math.min(330, startWidth + ev.clientX - start));
       setWidth(w);
     };
     const end = () => {
@@ -1515,12 +1603,6 @@ export function FinderWindow({
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end, { once: true });
   }
-  if (switchingSession)
-    return (
-      <div className="empty" role="status">
-        切換帳戶中⋯
-      </div>
-    );
   return (
     <div
       className="finder-desktop"
@@ -1550,7 +1632,7 @@ export function FinderWindow({
       </div>
       <div
         className="desktop-workarea"
-        style={{ "--side-width": width + "px" } as CSSProperties}
+        style={width === null ? undefined : { "--side-width": width + "px" } as CSSProperties}
       >
         <div
           data-device={device}
@@ -1586,7 +1668,7 @@ export function FinderWindow({
                   setOpen={setAccountMenu}
                   choose={(choice) => {
                     if (choice === "登出") {
-                      void signOut();
+                      void logout();
                     } else setAccountPanel(choice);
                   }}
                 />
@@ -1688,24 +1770,16 @@ export function FinderWindow({
                 const target = e.target as Element;
                 if (target.closest(nativeGestureTarget)) return;
                 e.preventDefault();
-                const column =
-                  target.closest<HTMLElement>("[data-column-path]");
+                if (current.denied) return;
                 openMenu(
-                  e.clientX,
-                  e.clientY,
-                  undefined,
-                  column
-                    ? folder(
-                        column.dataset.columnSource!,
-                        column.dataset.columnPath!,
-                      )
-                    : undefined,
+                  e.clientX, e.clientY, undefined, columnDestination(target),
                 );
               }}
               onClick={(e) => {
                 if (
-                  !(e.target as HTMLElement).closest(
-                    "[data-finder-item],button,input,.file-inspector,.gallery-stage",
+                  !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+                  !(e.target as Element).closest(
+                    "[data-finder-item]," + nativeGestureTarget,
                   )
                 )
                   choose([]);
@@ -1714,17 +1788,27 @@ export function FinderWindow({
                 dragOrigin.current = null;
                 e.currentTarget.draggable = false;
               }}
-              onDragStart={drag}
+              onDragStart={(e) => {
+                if (e.target === e.currentTarget) drag(e);
+                else if (!(e.target as Element).closest(nativeGestureTarget))
+                  e.preventDefault();
+              }}
               onDragOver={(e) => {
-                const effect = dropEffect(e, place);
+                const effect = dropEffect(
+                  e, columnDestination(e.target as Element) ?? place,
+                );
                 if (effect) {
                   e.preventDefault();
                   e.dataTransfer.dropEffect = effect;
                 }
               }}
-              onDrop={(e) => drop(e, place)}
+              onDrop={(e) =>
+                drop(e, columnDestination(e.target as Element) ?? place)
+              }
             >
-              {isTrash ||
+              {current.denied ? (
+                copies.open && <div className="copy-pane-alternate scroll-pane"><CopyPanel copies={copies} /></div>
+              ) : isTrash ||
               searching ||
               tab.view === "list" ||
               (!isFolder && tab.view === "columns") ? (
@@ -1737,23 +1821,32 @@ export function FinderWindow({
                   revision={revision}
                   trash={isTrash}
                   extraLocation={searching || (!isFolder && !isTrash)}
+                  transfers={copies.open ? <CopyPanel copies={copies} /> : undefined}
                 />
               ) : tab.view === "columns" ? (
-                <ColumnsView
-                  p={place}
-                  store={store}
-                  revision={revision}
-                  a={actions}
-                  sorting={sorting}
-                />
+                <>
+                  {copies.open && <div className="copy-pane-alternate"><CopyPanel copies={copies} /></div>}
+                  <ColumnsView
+                    p={place}
+                    rows={rows}
+                    store={store}
+                    revision={revision}
+                    a={actions}
+                    sorting={sorting}
+                  />
+                </>
               ) : tab.view === "gallery" ? (
-                <GalleryView rows={rows} a={actions} />
+                <>
+                  {copies.open && <div className="copy-pane-alternate"><CopyPanel copies={copies} /></div>}
+                  <GalleryView rows={rows} a={actions} />
+                </>
               ) : (
                 <IconView
                   key={tab.id + placeKey(place)}
                   rows={rows}
                   a={actions}
                   group={group}
+                  transfers={copies.open ? <CopyPanel copies={copies} /> : undefined}
                 />
               )}
             </div>
@@ -1818,7 +1911,16 @@ export function FinderWindow({
               tag={(tag) => void tagItems(menu.files, tag)}
             />
           )}
-          {quick && (
+          {quick && isArchive(quick) ? (
+            <ArchivePreview
+              key={itemKey(quick)}
+              file={quick}
+              close={() => setQuick(null)}
+              step={nextPreview}
+              actions={extractionActions(quick)}
+              allowed={!!rights(quick.source).download}
+            />
+          ) : quick && (
             <QuickLook
               file={quick}
               close={() => setQuick(null)}
@@ -1842,7 +1944,6 @@ export function FinderWindow({
               download={!!rights(quick.source).download}
             />
           )}
-          <CopyPanel copies={copies} />
           {info && (
             <Info
               file={info}
@@ -1873,14 +1974,30 @@ export function FinderWindow({
               }}
             />
           )}
-          {dialog && (
+          {dialog?.action === "extract" ? (
+            <ArchiveDestination
+              file={dialog.file}
+              sources={destinationSources([dialog.file], false)}
+              store={store}
+              revision={revision}
+              close={() => setDialog(null)}
+              submit={async (destination) => {
+                await extract(dialog.file, destination);
+                setDialog(null);
+                setQuick(null);
+                refresh();
+              }}
+            />
+          ) : dialog && (
             <FinderDialog
               key={dialog.action + dialog.file?.path}
               spec={dialog}
               sources={
                 dialog.action === "go"
                   ? sources
-                  : sources.filter((s) => rights(s).create)
+                  : dialog.action === "copy" || dialog.action === "move"
+                    ? destinationSources(dialog.files ?? [], dialog.action === "move")
+                    : sources.filter((s) => rights(s).create)
               }
               source={dialog.directory?.source || place.source}
               initialTags={
@@ -1954,17 +2071,8 @@ export function FinderWindow({
           <WebAccountPanel
             user={user}
             openMCP={accountPanel === "MCP"}
-            onSessionChanged={async () => {
-              delete window.finderFirstDirectory;
-              history.replaceState(null, "", base);
-              setSwitchingSession(true);
-              try {
-                await onSessionChanged();
-              } finally {
-                setSwitchingSession(false);
-                setAccountPanel(null);
-              }
-            }}
+            onSessionChanged={onSessionChanged}
+            switchAccount={switchAccount}
           />
         </AccountSheet>
       )}

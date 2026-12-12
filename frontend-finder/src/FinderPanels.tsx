@@ -175,10 +175,20 @@ export function ContextMenu({
 export function FileContents({
   file,
   large = false,
+  blocked = false,
+  defer = false,
 }: {
   file: FileRef;
   large?: boolean;
+  blocked?: boolean;
+  defer?: boolean;
 }) {
+  if (blocked)
+    return (
+      <div className="preview-loading" role="status" aria-label="正在重新整理預覽">
+        <FileIcon item={file} size={large ? 100 : 56} />
+      </div>
+    );
   const type = previewType(file);
   async function viewURL(signal: AbortSignal) {
     const { viewToken } = await request<{ viewToken: string }>(
@@ -202,6 +212,7 @@ export function FileContents({
       key={JSON.stringify([itemKey(file), file.type, file.size, file.modified])}
       item={file}
       large={large}
+      defer={defer}
       resolveURL={viewURL}
       fallbackImage={fallback}
     />

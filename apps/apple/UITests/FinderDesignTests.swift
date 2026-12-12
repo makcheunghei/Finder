@@ -17,6 +17,9 @@ import XCTest
       let user = env[readOnly ? "FINDER_READER_USER" : "FINDER_TEST_USER"],
       let pass = env[readOnly ? "FINDER_READER_PASSWORD" : "FINDER_TEST_PASSWORD"]
     else { throw XCTSkip("Supply the two scoped Finder design fixtures.") }
+    return login(server: server, user: user, password: pass)
+  }
+  private func login(server: String, user: String, password: String) -> XCUIApplication {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-server", server, "-account", user]
@@ -26,7 +29,7 @@ import XCTest
       let field = app.secureTextFields["密碼"]
       XCTAssertTrue(field.waitForExistence(timeout: 10))
       field.tap()
-      field.typeText(pass)
+      field.typeText(password)
       app.buttons["登入 Finder"].tap()
     }
     XCTAssertTrue(source.waitForExistence(timeout: 15))
@@ -51,23 +54,41 @@ import XCTest
     _ element: XCUIElement, _ timeout: TimeInterval = 8, file: StaticString = #filePath,
     line: UInt = #line
   ) { XCTAssertTrue(element.waitForExistence(timeout: timeout), file: file, line: line) }
+  private func showJobHistory(_ app: XCUIApplication) {
+    let history = find("transfer-history", app)
+    wait(history, 20)
+    if history.label == "顯示工作紀錄" { history.tap() }
+  }
+  private func revealJobAction(_ action: XCUIElement, in row: XCUIElement, app: XCUIApplication) {
+    wait(row, 20)
+    if !action.exists {
+      let details = row.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "details-")).firstMatch
+      if details.exists { details.tap() }
+    }
+    wait(action, 20)
+    for _ in 0..<3 where !action.isHittable {
+      let scroll = find("transfer-panel", app).scrollViews.firstMatch
+      if !scroll.isHittable { break }
+      scroll.swipeUp()
+    }
+  }
   func testCopyProgressControls() async throws {
     let env = ProcessInfo.processInfo.environment
     guard let root = env["FINDER_COPY_DIR"], root.hasPrefix("/copy-qa-"),
-      let base = env["FINDER_TEST_URL"].flatMap(URL.init(string:)),
-      ["127.0.0.1", "localhost"].contains(base.host), let user = env["FINDER_TEST_USER"],
-      let password = env["FINDER_TEST_PASSWORD"]
+      let server = env["FINDER_COPY_CONTROL_URL"] ?? env["FINDER_TEST_URL"],
+      let base = URL(string: server), ["127.0.0.1", "localhost"].contains(base.host),
+      let user = env["FINDER_COPY_CONTROL_USER"] ?? env["FINDER_TEST_USER"],
+      let password = env["FINDER_COPY_CONTROL_PASSWORD"] ?? env["FINDER_TEST_PASSWORD"]
     else { throw XCTSkip("Supply two disposable copy sources and FINDER_COPY_DIR.") }
     let service = JobTestService(base: base, password: password)
     let isPad = UIDevice.current.userInterfaceIdiom == .pad
     XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
-    let app = try self.login()
+    let app = login(server: server, user: user, password: password)
     find("source-Files", app).tap()
     _ = try await service.api("auth/login", "POST", query: ["username": user], login: true)
     let dir = root + "/app-" + UUID().uuidString
     for path in [dir, dir + "/SSD"] {
-      _ = try await service.api(
-        "resources", "POST", query: ["source": "Archive", "path": path, "isDir": "true"])
+      try await service.seed("Archive", path: path)
     }
     let items = ["note.txt", "大型測試.dat"].map {
       [
@@ -76,21 +97,29 @@ import XCTest
       ]
     }
     let data = try await service.api(
-      "finder/copies", "POST", body: ["requestId": UUID().uuidString, "items": items])
+      "finder/jobs", "POST", body: ["kind": "copy", "requestId": UUID().uuidString, "items": items])
     let job = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let id = try XCTUnwrap(job["id"] as? String)
     let row = find("copyRow-" + id, app)
     let button = find("copyProgressButton", app)
     button.tap()
-    let pause = row.buttons["暫停複製"]
-    wait(pause, 12)
+    let pause = row.buttons["pause-" + id]
+    let pausing = NSPredicate(format: "label == %@", "暫停複製")
+    let resuming = NSPredicate(format: "label == %@", "繼續複製")
+    XCTAssertTrue(awaitConfirmation(pausing, on: pause))
     let progress = row.staticTexts["copyBytes"]
-    let displayingRate = NSPredicate(format: "label CONTAINS %@", "約")
-    XCTAssertTrue(awaitConfirmation(displayingRate, on: progress))
+    let rate = row.staticTexts["rate-" + id]
+    let numericRate = NSPredicate(
+      format: "label MATCHES %@", #"傳輸速度 (?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)\.[0-9] MB/s"#)
+    XCTAssertTrue(awaitConfirmation(numericRate, on: rate))
+    if let fixtureRate = env["FINDER_COPY_CONTROL_RATE"] {
+      XCTAssertEqual(rate.label, "傳輸速度 " + fixtureRate)
+    }
+    XCTAssertTrue(awaitConfirmation(NSPredicate(format: "label CONTAINS %@", "約"), on: progress))
     let visualDeadline = Date().addingTimeInterval(35)
     while Date() < visualDeadline {
       let values =
-        try JSONSerialization.jsonObject(with: await service.api("finder/copies"))
+        try JSONSerialization.jsonObject(with: await service.api("finder/jobs"))
         as? [[String: Any]]
       if let current = values?.first(where: { $0["id"] as? String == id }),
         let copied = current["copied"] as? Double, let total = current["total"] as? Double,
@@ -101,42 +130,59 @@ import XCTest
       try await Task.sleep(for: .milliseconds(150))
     }
     shot(isPad ? "ipad-copy-progress" : "phone-copy-progress", app)
-    let hide = isPad ? app.buttons["縮小檔案工作窗"] : find("hideCopyProgress", app)
+    let hide = find(isPad ? "transfer-close" : "hideCopyProgress", app)
     hide.tap()
     XCTAssertTrue(row.waitForNonExistence(timeout: 5))
     button.tap()
     wait(pause)
     pause.tap()
-    let resume = row.buttons["繼續複製"]
-    wait(resume)
+    XCTAssertTrue(awaitConfirmation(resuming, on: pause))
+    XCTAssertFalse(rate.exists)
     let checkpoint = progress.label
     XCTAssertTrue(checkpoint.contains("已暫停"), checkpoint)
     hide.tap()
     app.terminate()
     app.launch()
     find("copyProgressButton", app).tap()
-    wait(resume, 12)
+    XCTAssertTrue(awaitConfirmation(resuming, on: pause))
     XCTAssertEqual(progress.label, checkpoint)
     let conflict = dir + "/SSD/大型測試.dat"
-    _ = try await service.api("resources", "POST", query: ["source": "Archive", "path": conflict])
-    resume.tap()
+    let replacement = "Synthetic destination that started during pause"
+    try await service.seed("Archive", path: conflict, text: replacement)
+    pause.tap()
     let retry = row.buttons["從已保存位置繼續"]
-    wait(retry, 12)
-    wait(row.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "同名")).firstMatch)
-    shot(isPad ? "ipad-copy-retry" : "phone-copy-retry", app)
-    _ = try await service.api(
-      "trash", "POST",
-      body: ["requestId": UUID().uuidString, "items": [["source": "Archive", "path": conflict]]])
-    retry.tap()
-    wait(pause, 12)
+    let keepBoth = row.buttons["collision-keepBoth"]
+    XCTAssertTrue(awaitConfirmation(
+      NSPredicate { _, _ in retry.exists || keepBoth.exists }, on: row))
+    let retained = try await service.api("resources/download", query: ["source": "Archive", "file": conflict])
+    XCTAssertEqual(String(decoding: retained, as: UTF8.self), replacement)
+    let resumable = retry.exists
+    if resumable {
+      wait(row.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "同名")).firstMatch)
+      shot(isPad ? "ipad-copy-retry" : "phone-copy-retry", app)
+      _ = try await service.api(
+        "finder/jobs", "POST",
+        body: ["kind": "trash", "requestId": UUID().uuidString,
+               "items": [["fromSource": "Archive", "fromPath": conflict]]])
+      retry.tap()
+      XCTAssertTrue(awaitConfirmation(pausing, on: pause))
+    } else {
+      shot(isPad ? "ipad-copy-conflict" : "phone-copy-conflict", app)
+    }
     let cancel = row.buttons["取消複製"]
+    revealJobAction(cancel, in: row, app: app)
     cancel.tap()
     let confirm = app.buttons["確定取消"].firstMatch
     wait(confirm)
     confirm.tap()
+    showJobHistory(app)
     let clear = row.buttons["清除此工作紀錄"]
-    wait(clear, 15)
+    revealJobAction(clear, in: row, app: app)
     XCTAssertTrue(progress.label.contains("已取消"))
+    if !resumable {
+      let retained = try await service.api("resources/download", query: ["source": "Archive", "file": conflict])
+      XCTAssertEqual(String(decoding: retained, as: UTF8.self), replacement)
+    }
     clear.tap()
     XCTAssertTrue(row.waitForNonExistence(timeout: 6))
     _ = try await service.api("auth/logout", "POST")
@@ -154,26 +200,16 @@ import XCTest
     let suffix = UUID().uuidString.prefix(8)
     let name = "A-scope-\(suffix)"
     let scope = "/" + name
-    func make(_ source: String, _ path: String, directory: Bool = false, text: String = "")
-      async throws
-    {
-      _ = try await api.api(
-        "resources", "POST",
-        query: [
-          "source": source, "path": path,
-          "isDir": String(directory),
-        ], bytes: Data(text.utf8))
-    }
     for source in ["Files", "Archive"] {
-      try await make(source, scope, directory: true)
-      try await make(source, scope + "/both.txt", text: source)
+      try await api.seed(source, path: scope)
+      try await api.seed(source, path: scope + "/both.txt", text: source)
     }
     let term = "find-\(suffix)"
     if pad {
-      try await make("Files", scope + scope, directory: true)
-      try await make(
-        "Files", scope + scope + "/" + term + "-in.txt", text: "nested scope preview")
-      try await make("Files", "/" + term + "-out.txt", text: "outside the search scope")
+      try await api.seed("Files", path: scope + scope)
+      try await api.seed(
+        "Files", path: scope + scope + "/" + term + "-in.txt", text: "nested scope preview")
+      try await api.seed("Files", path: "/" + term + "-out.txt", text: "outside the search scope")
     }
     let app = try login()
     app.terminate()
@@ -237,7 +273,8 @@ import XCTest
     ).firstMatch
     wait(fileReplace, 15)
     keep.tap()
-    wait(row.buttons["清除此工作紀錄"], 25)
+    showJobHistory(app)
+    revealJobAction(row.buttons["清除此工作紀錄"], in: row, app: app)
     for (file, expected) in [("both.txt", "Archive"), ("both 2.txt", "Files")] {
       let contents = try await api.api(
         "resources/download", query: ["source": "Archive", "file": scope + "/" + file])
@@ -312,6 +349,10 @@ import XCTest
           let marker = cmd["marker"] as? String ?? ""
           let reason = cmd["reason"] as? String ?? ""
           let growing = cmd["growing"] as? Bool ?? false
+          if label == "清除此工作紀錄" {
+            showJobHistory(app)
+            revealJobAction(row.buttons[label], in: row, app: app)
+          }
           var samples: [String] = []
           var last = ""
           let limit = Date().addingTimeInterval(80)
@@ -376,7 +417,9 @@ import XCTest
     let service = JobTestService(base: base, password: pass)
     _ = try await service.api("auth/login", "POST", query: ["username": user], login: true)
     let name = "/job-" + String(UUID().uuidString.prefix(7)) + ".txt"
-    _ = try await service.api("resources", "POST", query: ["source": "Files", "path": name])
+    let original = "Synthetic file sent to Trash"
+    let replacement = "Synthetic replacement at the original path"
+    try await service.seed("Files", path: name, text: original)
     let data = try await service.api(
       "finder/jobs", "POST",
       body: [
@@ -386,22 +429,19 @@ import XCTest
     let job = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let id = try XCTUnwrap(job["id"] as? String)
     find("copyProgressButton", app).tap()
+    showJobHistory(app)
+    let row = find("copyRow-" + id, app)
     let undo = find("undoJob-" + id, app)
-    wait(undo, 15)
-    _ = try await service.api("resources", "POST", query: ["source": "Files", "path": name])
+    revealJobAction(row.buttons["undoJob-" + id], in: row, app: app)
+    try await service.seed("Files", path: name, text: replacement)
     if undo.isHittable {
       undo.tap()
     } else {
       undo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
-    let fix = app.buttons["更改還原名稱或位置"].firstMatch
-    wait(fix, 15)
-    fix.tap()
-    let field = app.textFields["完整還原路徑"].firstMatch
-    wait(field)
-    field.tap()
-    field.typeText("-restored")
-    app.buttons["還原到此位置"].tap()
+    let keepBoth = find("collision-keepBoth", app)
+    wait(keepBoth, 15)
+    keepBoth.tap()
     var restored = false
     let deadline = Date().addingTimeInterval(15)
     while Date() < deadline {
@@ -417,8 +457,11 @@ import XCTest
       try await Task.sleep(for: .milliseconds(120))
     }
     XCTAssertTrue(restored)
-    _ = try await service.api(
-      "resources/download", query: ["source": "Files", "file": name + "-restored"])
+    let renamed = String(name.dropLast(4)) + " (restored 1).txt"
+    for (path, expected) in [(name, replacement), (renamed, original)] {
+      let result = try await service.api("resources/download", query: ["source": "Files", "file": path])
+      XCTAssertEqual(String(decoding: result, as: UTF8.self), expected, path)
+    }
     _ = try await service.api("auth/logout", "POST")
   }
   func testPhoneDesign() throws {
@@ -679,8 +722,34 @@ import XCTest
 }
 
 private struct JobTestService {
+  private struct Receipt: Decodable {
+    let id: String
+    let state: String
+    let reason: String
+  }
+
   let base: URL, password: String
   let session = URLSession(configuration: .ephemeral)
+
+  func seed(_ source: String, path: String, text: String? = nil) async throws {
+    let bytes = text.map { Data($0.utf8) }
+    var item: [String: Any] = ["toSource": source, "toPath": path]
+    if let bytes { item["size"] = bytes.count }
+    let payload = ["requestId": UUID().uuidString, "kind": bytes == nil ? "mkdir" : "upload", "items": [item]] as [String: Any]
+    let decoder = JSONDecoder()
+    var receipt = try decoder.decode(Receipt.self, from: await api("finder/jobs", "POST", body: payload))
+    let route = "finder/jobs/" + receipt.id
+    if let bytes {
+      _ = try await api(route + "/input/0", "PUT", query: ["offset": "0"], bytes: bytes)
+    }
+    let deadline = Date().addingTimeInterval(10)
+    while receipt.state != "completed" && receipt.state != "failed" && Date() < deadline {
+      try await Task.sleep(for: .milliseconds(120))
+      receipt = try decoder.decode(Receipt.self, from: await api(route))
+    }
+    XCTAssertEqual(receipt.state, "completed", receipt.reason)
+  }
+
   func api(
     _ route: String, _ method: String = "GET", query: [String: String] = [:],
     body: [String: Any]? = nil, login: Bool = false, bytes: Data? = nil
@@ -691,13 +760,17 @@ private struct JobTestService {
     var request = URLRequest(url: components.url!)
     request.httpMethod = method
     if login { request.setValue(password, forHTTPHeaderField: "X-Password") }
-    if let bytes { request.httpBody = bytes }
+    if let bytes {
+      request.httpBody = bytes
+      request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+    }
     if let body {
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       request.httpBody = try JSONSerialization.data(withJSONObject: body)
     }
     let (data, response) = try await session.data(for: request)
-    XCTAssertTrue([200, 202].contains((response as? HTTPURLResponse)?.statusCode ?? 0), route)
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    XCTAssertTrue((200...299).contains(status), "\(method) \(route) returned \(status)")
     return data
   }
 }

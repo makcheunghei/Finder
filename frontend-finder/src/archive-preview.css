@@ -1,0 +1,225 @@
+.archive-panel {
+  width: min(680px, 100vw - 40px);
+  height: min(560px, 100dvh - 40px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  border: 0;
+  border-radius: 22px;
+  padding: 20px;
+  color: var(--ink);
+  background: #252527;
+  box-shadow:
+    inset 0 0 0 1px #ffffff1c,
+    0 12px 45px #0005;
+  outline: none;
+  font: inherit;
+  overscroll-behavior: contain;
+}
+.archive-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.archive-panel::backdrop {
+  background: #0006;
+}
+.archive-panel :is(header, .archive-bar, footer) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.archive-panel header {
+  height: 44px;
+}
+.archive-panel header > div,
+.archive-bar strong,
+.archive-contents > :is(button, div) > span:not(.sf-symbol) {
+  flex: 1;
+  min-width: 0;
+}
+.archive-panel :is(h2, header p, strong, footer button),
+.archive-contents span,
+.finder-menu > button > span:not(.sf-symbol) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.archive-panel h2 {
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.archive-panel p,
+.archive-contents small {
+  font-size: 13px;
+  color: #b0b0b5;
+  margin: 0;
+}
+.archive-panel :is(header, .archive-bar) button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff17;
+}
+.archive-panel .archive-bar {
+  gap: 8px;
+}
+.archive-bar button:disabled {
+  opacity: 1;
+}
+.archive-bar button:disabled .sf-symbol {
+  opacity: 0.5;
+}
+.archive-bar strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.archive-bar :is(label, select) {
+  display: flex;
+  align-items: center;
+  width: min(200px, 48%);
+  height: 32px;
+  border: 0;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: #b0b0b5;
+  background: #ffffff14;
+}
+.archive-bar input {
+  flex: 1;
+  padding: 0;
+  height: 100%;
+  font-size: 14px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.archive-bar label:focus-within {
+  outline: 2px solid var(--focus);
+}
+.archive-bar input::placeholder {
+  color: #ababaf;
+}
+.archive-contents {
+  flex: 1;
+  min-height: 44px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 13px;
+  background: #303032;
+}
+.archive-contents > :is(button, div) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  text-align: left;
+  font-size: 15px;
+  outline-offset: -2px;
+}
+.archive-contents > :is(button, div):not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 50px;
+  height: 0.5px;
+  background: #ffffff26;
+}
+.archive-contents .sf-symbol {
+  color: var(--faint);
+}
+.archive-contents > p {
+  min-height: 100%;
+  padding: 12px;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.archive-contents > p button {
+  color: var(--tint);
+}
+.archive-panel > p[role="alert"] {
+  color: #ff928d;
+  overflow-wrap: anywhere;
+}
+.archive-panel footer {
+  margin-top: 4px;
+  justify-content: flex-end;
+}
+.archive-panel footer button {
+  min-width: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #ffffff17;
+  font-size: 14px;
+  font-weight: 500;
+}
+.archive-panel footer button:not(.archive-primary) {
+  flex: none;
+}
+.archive-panel footer .archive-primary {
+  background: #0a84ff;
+  color: white;
+  font-weight: 600;
+}
+@media (min-width: 540px) {
+  .archive-panel footer button:nth-child(2).archive-primary:not(:last-child) {
+    padding-inline: 9.5px;
+  }
+}
+.archive-panel button:enabled:active {
+  filter: brightness(0.8);
+}
+@media (hover: hover) {
+  .archive-contents button:hover {
+    background: #ffffff0c;
+  }
+  .archive-panel :is(header, .archive-bar, footer) button:enabled:hover {
+    filter: brightness(1.15);
+  }
+}
+@media (max-width: 539px) {
+  .archive-panel {
+    padding: 12px;
+    width: calc(100vw - 24px);
+    height: min(560px, 100dvh - 24px);
+  }
+  .archive-panel footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .archive-panel footer button {
+    width: 100%;
+  }
+  .archive-bar input {
+    font-size: 16px;
+  }
+  .archive-bar :is(label, select) {
+    width: min(148px, 48%);
+  }
+}
+@media (max-height: 360px) {
+  .archive-panel[open] {
+    padding: 12px;
+    gap: 6px;
+  }
+  .archive-panel footer {
+    flex-direction: row;
+    gap: 5px;
+  }
+  .archive-panel footer button {
+    padding: 0 6px;
+    font-size: 12px;
+    width: auto;
+  }
+}

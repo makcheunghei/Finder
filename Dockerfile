@@ -1,5 +1,4 @@
-# Cross-builds run only on the builder's native platform.
-ARG SOURCE_DATE_EPOCH=0
+# Both compiler stages run on the build host, including for an arm64 target.
 FROM --platform=$BUILDPLATFORM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS node-base
 FROM node-base AS web
 WORKDIR /source/frontend-finder
@@ -17,52 +16,28 @@ WORKDIR /source/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download && go mod verify
 COPY backend/ ./
-COPY docs/third-party/ /source/docs/third-party/
 COPY --from=node-base /usr/local/bin/node /usr/local/bin/node
 COPY packaging/notices.mjs /build-tools/
 ARG TARGETOS TARGETARCH
-ARG FINDER_VERSION=0.9.0
-ARG FINDER_REVISION=build-17
 RUN export CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" GOWORK=off && \
-    module="$(go list -m)" && \
-    go build -mod=readonly -buildvcs=false -trimpath \
-      -ldflags="-s -w -buildid= -X ${module}/internal/version.Version=${FINDER_VERSION} -X ${module}/internal/version.CommitSHA=${FINDER_REVISION}" \
-      -o /rootfs/app/finder . && node /build-tools/notices.mjs go /notices
-RUN install -d -m 0750 -o 1000 -g 1000 /rootfs/storage /rootfs/storage/files && \
-    install -d -m 0700 -o 1000 -g 1000 /rootfs/state /rootfs/storage/trash && \
-    install -d /rootfs/config /rootfs/usr/share/licenses/alpine && \
-    cp /usr/share/common-licenses/GPL-2 /usr/share/common-licenses/MPL-2.0 /rootfs/usr/share/licenses/alpine/
+    go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w" -o /out/finder ./cmd/finder && \
+    node /build-tools/notices.mjs go /notices
 
-FROM node-base AS source
-WORKDIR /source
-COPY . .
-# Include the exact application build inputs, build scripts and project notices.
-RUN mkdir -p /out && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
-      --mode='u+rwX,go+rX,go-w' -czf /out/build-source.tar.gz .
-
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
-COPY --from=backend /rootfs/ /
-COPY --from=web /source/backend/internal/web/dist/ /app/internal/web/dist/
+FROM scratch
+ARG FINDER_REVISION=build-23
+LABEL org.opencontainers.image.title="Web Finder" \
+      org.opencontainers.image.version="0.10.0" \
+      org.opencontainers.image.revision="${FINDER_REVISION}" \
+      org.opencontainers.image.source="https://github.com/makcheunghei/Finder" \
+      finder.build="23"
+COPY --from=backend /out/finder /finder
+COPY --from=web /source/backend/internal/web/dist/ /web/
 COPY --from=backend /notices/ /usr/share/licenses/web-finder/
 COPY --from=web /notices/ /usr/share/licenses/web-finder/
 COPY LICENSE NOTICE THIRD-PARTY.md /usr/share/licenses/web-finder/
 COPY LICENSES/ /usr/share/licenses/web-finder/LICENSES/
-COPY docs/third-party/ /usr/share/licenses/web-finder/docs/third-party/
-COPY packaging/swagger-ui/ /usr/share/licenses/web-finder/web/swagger-ui/
-COPY packaging/runtime-NOTICE /usr/share/licenses/alpine/NOTICE
-COPY --from=source /out/build-source.tar.gz /usr/src/web-finder/
-ARG FINDER_VERSION=0.9.0
-ARG FINDER_REVISION=build-17
-LABEL org.opencontainers.image.title="Web Finder" \
-      org.opencontainers.image.version="${FINDER_VERSION}" \
-      org.opencontainers.image.revision="${FINDER_REVISION}" \
-      org.opencontainers.image.licenses="GPL-3.0-only" \
-      org.opencontainers.image.source="https://github.com/makcheunghei/Finder" \
-      finder.build="17"
-WORKDIR /app
-ENV FILEBROWSER_CONFIG=/config/finder.yaml
-VOLUME ["/state","/storage"]
 USER 1000:1000
 EXPOSE 8080
-ENTRYPOINT ["/app/finder"]
-CMD ["-c","/config/finder.yaml"]
+HEALTHCHECK --interval=10s --timeout=4s --retries=5 CMD ["/finder", "-healthcheck", "http://127.0.0.1:8080/health"]
+ENTRYPOINT ["/finder"]
+CMD ["-config", "/config/finder.json", "-web-dist", "/web"]

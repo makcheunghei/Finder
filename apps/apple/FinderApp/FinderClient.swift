@@ -531,6 +531,8 @@ import UIKit
     else { throw URLError(.badURL) }
     if !query.isEmpty {
       parts.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+      // Finder parses a literal + as a space, including in archive names and source paths.
+      parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
     }
     guard let url = parts.url else { throw URLError(.badURL) }
     var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)

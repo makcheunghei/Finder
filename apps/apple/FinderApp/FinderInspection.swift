@@ -22,21 +22,27 @@ import SwiftUI
       } else { Text(title) }
     }
   }
-  static func tags(for item: FinderItem, work: FinderWorkspace) -> [Self] {
+  static func tags(for items: [FinderItem], work: FinderWorkspace) -> [Self] {
     FinderFormat.colors.map { name, color in
-      let present = work.mark(item)?.tags?.contains(name) == true
+      let present = items.allSatisfy { work.mark($0)?.tags?.contains(name) == true }
       return Self(title: name, symbol: present ? "checkmark.circle.fill" : "circle.fill", color: color) {
-        work.updateMark(item, field: "tag", enabled: !present, tag: name)
+        guard work.allows(items, \.modify) else { return }
+        work.run {
+          try await work.setTag(name, enabled: !present, for: items)
+          await work.loadMarks()
+        }
       }
     }
   }
 }
 
 struct TagActions: View {
-  let item: FinderItem
+  let items: [FinderItem]
+  init(item: FinderItem) { items = [item] }
+  init(items: [FinderItem]) { self.items = items }
   @Environment(FinderWorkspace.self) private var work
   var body: some View {
-    ForEach(FinderMenuCommand.tags(for: item, work: work), id: \.title) { $0.button }
+    ForEach(FinderMenuCommand.tags(for: items, work: work), id: \.title) { $0.button }
   }
 }
 
@@ -60,67 +66,81 @@ struct TagActions: View {
   }
   let item: FinderItem, sequence: [FinderItem], open: (FinderItem) -> Void
   let selection: Set<FolderAddress>, work: FinderWorkspace
+  var groupActions = false
   var entries: [Entry] {
     var entries: [Entry] = []
     func add(_ title: String, symbol: String? = nil, destructive: Bool = false, _ action: @escaping () -> Void) {
       entries.append(.command(FinderMenuCommand(title: title, symbol: symbol, destructive: destructive, action: action)))
     }
-    let batch = selection.contains(item.id) ? sequence.filter { selection.contains($0.id) } : [item]
+    let batch = item.actionItems(in: sequence, selected: selection)
+    let single = batch.count == 1 || !groupActions
+    let operationItems = groupActions ? batch : [item]
     let rights = work.rights(item.address.source)
-    add(item.entry.isFolder ? "打開" : "打開預覽視窗") { open(item) }
-    if !item.entry.isFolder { add("快速查看") { work.inspect(item, in: sequence) } }
-    add("取得資料", symbol: "info.circle") { work.sheet = .info(item) }
-    if item.entry.isFolder {
+    let canCreate = work.sources.contains { $0.permissions.create == true }
+    if single {
+      if let stem = item.archiveStem {
+        if rights?.download == true {
+          add("預覽壓縮檔", symbol: "eye") { work.inspect(item, in: sequence) }
+          if rights?.create == true {
+            add("解壓縮至目前位置") { work.run { try await work.extract(item, into: item.address.parent) } }
+            add("解壓縮至「\(stem)」") { work.run { try await work.extract(item) } }
+          }
+          if canCreate { add("選擇位置…") { work.sheet = .extract(item) } }
+        }
+      } else {
+        add(item.entry.isFolder ? "打開" : "打開預覽視窗") { open(item) }
+      }
+      add("取得資料", symbol: "info.circle") { work.sheet = .info(item) }
+    }
+    let preview = item.entry.isFolder
+      ? (groupActions ? batch.first(where: { !$0.entry.isFolder }) : nil) : item
+    if let preview, preview.archiveStem == nil || work.allows([preview], \.download) {
+      add("快速查看") { work.inspect(preview, in: groupActions && batch.count > 1 ? batch : sequence) }
+    }
+    if single && item.entry.isFolder {
       let favorite = work.favorite(item)
       add(favorite ? "從喜好項目移除" : "加入喜好項目") {
         work.setFavorite(item, enabled: !favorite)
       }
     }
-    if rights?.modify == true {
+    if single && rights?.modify == true {
       add("重新命名") { work.rename(item) }
-      entries.append(.submenu("標籤", FinderMenuCommand.tags(for: item, work: work)))
     }
-    if rights?.download == true {
-      add("複製") { work.clipboard = [item] }
-      if work.sources.contains(where: { $0.permissions.create == true }) {
-        add("複製至…") { work.sheet = .destination([item], true) }
+    let canDownload = work.allows(operationItems, \.download)
+    let canMove = work.allows(operationItems, \.modify)
+    if canMove { entries.append(.submenu("標籤", FinderMenuCommand.tags(for: operationItems, work: work))) }
+    if canDownload || (groupActions && canMove) {
+      add("複製") { work.clipboard = operationItems }
+    }
+    if canDownload && canCreate {
+      add("複製至…") { work.sheet = .destination(operationItems, true) }
+    }
+    if canMove && canCreate {
+      add("搬移至…") { work.sheet = .destination(operationItems, false) }
+    }
+    if canDownload && work.allows(operationItems, \.create) {
+      add("製作副本") { work.duplicate(operationItems) }
+      if operationItems.allSatisfy({ $0.address.source == item.address.source }) {
+        add("壓縮成 ZIP") { work.archive(operationItems) }
       }
     }
-    if rights?.modify == true && work.sources.contains(where: { $0.permissions.create == true }) {
-      add("搬移至…") { work.sheet = .destination([item], false) }
-    }
-    if rights?.create == true && rights?.download == true {
-      add("製作副本") { work.duplicate([item]) }
-      add("壓縮成 ZIP") { archive() }
-    }
-    if work.user.permissions?.share == true { add("分享連結…") { work.shareLink(item) } }
+    if single && work.user.permissions?.share == true { add("分享連結…") { work.shareLink(item) } }
     if work.canExport(batch) { add("下載或分享") { work.export(batch) } }
-    if !batch.isEmpty && batch.allSatisfy({ work.rights($0.address.source)?.delete == true }) {
+    if work.allows(batch, \.delete) {
       add("移到回收筒", destructive: true) { work.remove(batch) }
     }
     return entries
-  }
-  private func archive() {
-    work.run {
-      let parent = item.address.parent
-      try await work.copies.submit(
-        "archive",
-        [
-          [
-            "fromSource": parent.source, "fromPath": item.address.path, "toSource": parent.source,
-            "toPath": parent.child(item.name + ".zip").path, "paths": [item.address.path],
-          ]
-        ], options: ["autoName": true])
-      await work.changed()
-    }
   }
 }
 struct ItemActions: View {
   let item: FinderItem, sequence: [FinderItem], open: (FinderItem) -> Void
   var selection: Set<FolderAddress> = []
+  var groupActions = false
   @Environment(FinderWorkspace.self) private var work
   var body: some View {
-    let model = FinderItemMenu(item: item, sequence: sequence, open: open, selection: selection, work: work)
+    let model = FinderItemMenu(
+      item: item, sequence: sequence, open: open, selection: selection, work: work,
+      groupActions: groupActions)
     ForEach(model.entries, id: \.title) { entry in
       switch entry {
       case .command(let action): action.button
@@ -182,6 +202,8 @@ struct FinderGallery: View {
   @Environment(FinderWorkspace.self) private var work
   @State private var zoomed = false
   var selecting: Bool = false
+  var selectForPointer: (FinderItem) -> Void = { _ in }
+  var keyboardReveal: FolderAddress?
   var body: some View {
     GeometryReader { g in
       HStack(spacing: 0) {
@@ -217,15 +239,17 @@ struct FinderGallery: View {
                   .accessibilityAddTraits(selection.contains(item.id) ? .isSelected : [])
                   .id(item.id).finderCellBounds(item.id)
                   .simultaneousGesture(TapGesture(count: 2).onEnded { if !selecting { open(item) } })
-                  .finderItemDrag(item, selected: selection, sequence: items, work: work) {
+                  .finderItemDrag(item, selected: selection, sequence: items, work: work,
+                    pointerHighlight: !selection.contains(item.id) && item.id != selected?.id,
+                    selectForPointer: { selectForPointer(item) }) {
                     open(item)
                   }
                   .contextMenu {
-                    ItemActions(item: item, sequence: items, open: open, selection: selection)
+                    ItemActions(item: item, sequence: items, open: open, selection: selection, groupActions: true)
                   }
                 }
               }.padding(.horizontal, 12)
-            }.finderMarqueeArea().onChange(of: selected?.id) { _, id in
+            }.finderMarqueeArea().onChange(of: keyboardReveal) { _, id in
               if let id { strip.scrollTo(id) }
             }
           }.frame(height: 74)
@@ -274,7 +298,10 @@ struct FinderColumns: View {
     reversed: Bool
   var selecting: Bool = false
   let open: (NativePlace) -> Void, select: (FinderItem) -> Void, present: (FinderItem) -> Void
+  var selectForPointer: (FinderItem) -> Void = { _ in }
+  var keyboardReveal: FolderAddress?
   @Environment(FinderWorkspace.self) private var work
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var body: some View {
     ScrollViewReader { proxy in
       ScrollView(.horizontal) {
@@ -283,7 +310,8 @@ struct FinderColumns: View {
             DirectoryColumn(
               part: part, folder: folder, current: current, selected: selected,
               selection: selection, order: order,
-              reversed: reversed, selecting: selecting, open: open, select: select, present: present
+              reversed: reversed, selecting: selecting, open: open, select: select, present: present,
+              selectForPointer: selectForPointer, keyboardReveal: keyboardReveal
             )
             .frame(width: 218).id(part)
             Divider()
@@ -293,10 +321,16 @@ struct FinderColumns: View {
           }
         }.frame(maxHeight: .infinity, alignment: .leading)
       }.onAppear { proxy.scrollTo(folder, anchor: .trailing) }.onChange(of: folder) { _, new in
-        withAnimation { proxy.scrollTo(new, anchor: .trailing) }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+          proxy.scrollTo(new, anchor: .trailing)
+        }
       }
       .onChange(of: selected?.id) { _, id in
-        if id != nil { withAnimation { proxy.scrollTo("inspector", anchor: .trailing) } }
+        if id != nil && selection.count == 1 {
+          withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            proxy.scrollTo("inspector", anchor: .trailing)
+          }
+        }
       }
     }
   }
@@ -307,6 +341,8 @@ private struct DirectoryColumn: View {
     order: FinderOrder, reversed: Bool
   var selecting: Bool = false
   let open: (NativePlace) -> Void, select: (FinderItem) -> Void, present: (FinderItem) -> Void
+  let selectForPointer: (FinderItem) -> Void
+  let keyboardReveal: FolderAddress?
   @Environment(FinderWorkspace.self) private var work
   @State private var ancestors: [FinderItem] = []
   @State private var issue = ""
@@ -348,21 +384,24 @@ private struct DirectoryColumn: View {
             .simultaneousGesture(TapGesture(count: 2).onEnded {
               if !selecting && !f.entry.isFolder { present(f) }
             })
-            .finderItemDrag(f, selected: selection, sequence: items, work: work) {
+            .finderItemDrag(f, selected: selection, sequence: items, work: work,
+              pointerHighlight: !active,
+              selectForPointer: part == folder ? { selectForPointer(f) } : nil) {
               open(.folder(f.address))
             }
             .contextMenu {
-              ItemActions(item: f, sequence: items, open: present, selection: selection)
+              ItemActions(item: f, sequence: items, open: present, selection: selection, groupActions: true)
             }
             .columnFolderTouchGrip(f, work: work, tap: pick) { available in
-              let model = FinderItemMenu(item: f, sequence: items, open: present, selection: selection, work: work)
+              let model = FinderItemMenu(item: f, sequence: items, open: present, selection: selection,
+                work: work, groupActions: true)
               return UIMenu(children: model.entries.map { $0.element(when: available) })
             }
           }
           if !issue.isEmpty { Text(issue).font(.caption).foregroundStyle(.secondary) }
         }.padding(4)
       }.finderFolderDrop(part, work: work).finderMarqueeArea(part == folder).onChange(
-          of: selected?.id
+          of: keyboardReveal
         ) { _, id in
         if part == folder, let id { column.scrollTo(id) }
       }

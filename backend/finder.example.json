@@ -1,0 +1,12 @@
+{
+  "listen": "127.0.0.1:8080",
+  "baseURL": "/finder/",
+  "database": ".qa/state/finder.sqlite",
+  "title": "Finder",
+  "description": "Finder P1 QA",
+  "sources": [
+    {"name": "Demo", "files": ".qa/demo/files", "trash": ".qa/demo/trash"},
+    {"name": "Archive", "files": ".qa/archive/files", "readOnly": true}
+  ],
+  "bootstrapAdmin": {"username": "admin", "passwordEnv": "FINDER_BOOTSTRAP_PASSWORD"}
+}

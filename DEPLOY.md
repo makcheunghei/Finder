@@ -1,63 +1,94 @@
-# 部署 Web Finder
+# 部署 Web Finder 0.10.0 · Build 23
 
-準備一部已安裝 Docker 及 Docker Compose 的主機。下載並解壓部署包，然後在包含 `deploy/` 的目錄執行以下指令。[下載部署包](https://github.com/makcheunghei/Finder/releases/download/v0.9.0/Finder-0.9.0-deploy.zip)
+以下步驟適用於已安裝 Docker、Docker Compose v2、Bash、curl 及 unzip 的 Linux 主機。預設只開放主機的 `127.0.0.1:8080`。準備在其他裝置登入時，請一併設定 HTTPS。
 
-## 啟動服務
+**已有 0.9.0 的帳戶或檔案？** 請先看[離線遷移指南](docs/MIGRATION.md)。新版使用 `finder.json` 及新的 SQLite 結構，直接換映像或把 `finder.yaml` 改名都無法完成升級。
 
-指令會取得適合目前 Docker 主機的映像，並以隨附的 Compose 設定啟動服務。
+## 1. 下載和核對
 
-```sh
-release=https://github.com/makcheunghei/Finder/releases/download/v0.9.0
-image="web-finder-0.9.0-linux-$(docker version --format '{{.Server.Arch}}').tar.gz"
-curl -fLO "$release/$image"
-docker image load --input "$image"
-cd deploy/self-hosted
+在空目錄用 Bash 執行。按 Docker 伺服器的架構選擇 `amd64` 或 `arm64`，如已手動下載[發行檔案](https://github.com/makcheunghei/Finder/releases/tag/v0.10.0)，可略過相應的下載指令。
+
+```bash
+release=https://github.com/makcheunghei/Finder/releases/download/v0.10.0
+image="web-finder-0.10.0-linux-$(docker version --format '{{.Server.Arch}}').tar.gz"
+bundle=Finder-0.10.0-deploy.zip
+curl -fLO "$release/$bundle" &&
+curl -fLO "$release/$image" &&
+curl -fLO "$release/SHA256SUMS" &&
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+確認部署包和映像都顯示 `OK` 才繼續。預設服務名稱是 `finder`，Compose 使用已載入的 `web-finder:0.10.0`。要指定另一個本機標籤，可設定 `FINDER_IMAGE`。
+
+```bash
+docker image load --input "$image" &&
+docker image inspect web-finder:0.10.0 --format '{{.Os}}/{{.Architecture}}' &&
+unzip "$bundle" &&
+cd deploy/self-hosted &&
+cp finder.json.example finder.json
+```
+
+## 2. 準備資料目錄
+
+[Compose](deploy/self-hosted/compose.yaml) 掛載一份唯讀設定檔、一個可寫狀態目錄及兩個檔案來源的父目錄。請先建立所有掛載路徑。以下例子只適用於全新安裝，使用三個空目錄。在現有 NAS 上請先核對路徑、擁有者及權限，避免改動現有資料。
+
+```bash
+cat > .env <<'EOF'
+FINDER_STATE_DIR=/srv/finder/state
+FINDER_FASTDATA_DIR=/srv/finder/volume1
+FINDER_NEWDATA_DIR=/srv/finder/volume2
+EOF
+source ./.env
+sudo install -d -o 1000 -g 1000 -m 0700 "$FINDER_STATE_DIR"
+sudo install -d -o 1000 -g 1000 -m 0750 \
+  "$FINDER_FASTDATA_DIR" "$FINDER_FASTDATA_DIR/files" \
+  "$FINDER_NEWDATA_DIR" "$FINDER_NEWDATA_DIR/files"
+```
+
+| 主機設定 | 容器內位置 | 用途 |
+| --- | --- | --- |
+| `FINDER_CONFIG_FILE`，預設 `./finder.json` | `/config/finder.json` | 唯讀 JSON 設定 |
+| `FINDER_STATE_DIR` | `/state` | `finder.sqlite` 保存帳戶、權限、分享、工作、回收記錄及 MCP 授權 |
+| `FINDER_FASTDATA_DIR` | `/storage/fastdata` | 第一個來源的父目錄 |
+| `FINDER_NEWDATA_DIR` | `/storage/newdata` | 第二個來源的父目錄 |
+
+服務以 UID/GID `1000:1000` 執行。每個可寫來源的 `files` 存放使用者檔案，`trash`、`stage` 及 `park` 供回收及檔案操作使用。四個目錄須在同一檔案系統內，請整個父目錄一起掛載。服務可在可寫父目錄建立後三個目錄，已有的目錄須由 UID 1000 擁有，權限為 `0700`。
+
+## 3. 設定網址和管理員
+
+編輯剛才複製的 [JSON 範本](deploy/self-hosted/finder.json.example)。`sources` 內的 `files` 和 `trash` 要填容器內路徑，來源名稱 `name` 須唯一。
+
+- **本機試用**　設 `"baseURL": "/"`、`"publicURL": ""` 及 `"enabled": false`（在 `mcp` 內）。如主機埠已被佔用，可在 `.env` 加入 `FINDER_PORT=18080`。
+- **HTTPS**　把 `publicURL` 改為實際對外網址，例如 `https://finder.example.com/`。讓同一主機的反向代理將請求轉到 `127.0.0.1:8080`，保留主機名稱及路徑。若使用 `https://finder.example.com/finder/`，`baseURL` 也要設為 `/finder/`。只將 Finder 實際收到的可信代理 IP 或網段列入 `trustedProxies`。
+
+首次初始化空資料庫時，請自行提供 `admin` 密碼，長度上限為 72 個 UTF-8 位元組。`bootstrapAdmin.passwordEnv` 填的是環境變數名稱。以下指令會隱藏輸入，密碼毋須寫入設定檔或從日誌取得。
+
+```bash
+IFS= read -r -s -p 'Finder admin password: ' FINDER_BOOTSTRAP_PASSWORD
+printf '\n'
+export FINDER_BOOTSTRAP_PASSWORD
+docker compose config --quiet &&
 docker compose up -d --wait
+unset FINDER_BOOTSTRAP_PASSWORD
 ```
 
-如已下載映像，可以直接用 `docker image load --input` 載入該檔案，再執行上面的 Compose 指令。[下載檔案的 SHA-256](https://github.com/makcheunghei/Finder/releases/download/v0.9.0/SHA256SUMS)
+`unset` 只清除目前 shell 的變數。確認首次啟動成功後，可用以下指令在沒有初始密碼的環境下重建容器。已有帳戶時，這個變數不會重設密碼。
 
-## 首次登入
-
-在 Docker 主機開啟 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。首次啟動空白資料卷時，服務會產生專用臨時密碼。在剛才的 `deploy/self-hosted` 目錄執行下列指令，使用帳戶 `admin` 登入，再按畫面設定新密碼。
-
-```sh
-docker compose logs --no-color finder | grep -F 'Generated initial admin password'
+```bash
+docker compose up -d --force-recreate --wait finder &&
+docker compose exec -T finder /finder -healthcheck http://127.0.0.1:8080/health
 ```
 
-登入後，在「Files」建立資料夾，上傳一個檔案即可開始使用。iPhone 及 iPad App 的「伺服器」欄填入裝置可存取的 HTTPS 網址，使用同一個 Finder 帳戶登入。
+## 4. 驗證登入和操作
 
-## 儲存位置
+在 Docker 主機開啟 [Finder](http://127.0.0.1:8080/)，如已設定 `publicURL`，請直接開啟該網址。用 `admin` 及剛才設定的密碼登入。選擇可寫來源，上傳一個測試檔，建立 ZIP，預覽清單後解壓縮到新資料夾，核對檔案內容。iPhone 或 iPad 的「伺服器」欄請填裝置能連接的 HTTPS 網址。
 
-預設設定會建立兩個 Docker 命名卷。重新建立容器時，只要沿用相同 Compose 專案及卷，帳戶、檔案和回收筒記錄便會保留。[Compose 設定](deploy/self-hosted/compose.yaml) · [Finder 設定](deploy/self-hosted/finder.yaml)
+如啟動失敗，執行 `docker compose ps` 和 `docker compose logs --tail=80 finder`。先核對 JSON 欄位、掛載路徑、目錄權限，以及空資料庫所需的初始密碼。修改唯讀掛載的設定檔後，用 `docker compose up -d --force-recreate --wait finder` 重新載入。
 
-| 容器內位置 | 用途 |
-| --- | --- |
-| `/state` | 帳戶、設定、分享、檔案工作及回收記錄 |
-| `/storage/files` | 在網頁及 App 的「Files」內可見的檔案 |
-| `/storage/trash` | 該來源的回收筒 |
-| `/config/finder.yaml` | 服務設定 |
+MCP 預設停用。有 HTTPS 網址後，可按[設定指南](docs/mcp/SETUP.md)啟用 Finder OAuth 及個人 Token。
 
-如使用自己的 NAS 目錄，可將 Compose 的 `storage:/storage` 改為 bind mount。服務使用 UID 1000、GID 1000。該帳戶需要檔案目錄的讀寫權限。回收目錄須由該帳戶擁有、權限設為 `0700`，並與檔案目錄位於同一檔案系統。管理員可在右上角帳戶選單的設定頁管理各帳戶可見的來源。
+## 備份與原始碼建置
 
-## 更新及備份
+備份前先停止其他寫入程序，在 `deploy/self-hosted` 執行 `docker compose stop finder`。一起保存 `.env`、`finder.json`、Compose 定義、整個狀態目錄及兩個來源父目錄，記錄映像版本。確認備份完成後用 `docker compose up -d --wait` 恢復服務。
 
-更新前在 `deploy/self-hosted` 執行 `docker compose stop finder`，備份 `state`、`storage` 及 `finder.yaml`。載入新版映像並更新 Compose 的映像標籤後，執行 `docker compose up -d --wait`。`docker compose down -v` 會一併刪除命名卷。
-
-如 8080 已被使用，可在 `deploy/self-hosted/.env` 加入 `FINDER_PORT=18080` 後重新啟動。檢查服務狀態可用 `docker compose ps` 及 `docker compose logs --tail=80 finder`。
-
-## MCP 連接
-
-已配置 HTTPS 網址嘅 Finder 可另行啟用 MCP，使用 Finder OAuth 或個人 Token 連接。Docker 預設設定維持 MCP 停用。[設定 Finder MCP](docs/mcp/SETUP.md)
-
-## 從原始碼建置
-
-從 Git 專案根目錄執行以下指令，即可用同一套 Compose 設定啟動本機建置的映像。
-
-```sh
-docker build --build-arg FINDER_VERSION=0.9.0 --build-arg FINDER_REVISION="$(git rev-parse HEAD)" -t web-finder:0.9.0 .
-cd deploy/self-hosted
-docker compose up -d --wait
-```
-
-[發行檔案](https://github.com/makcheunghei/Finder/releases/tag/v0.9.0) · [第三方元件及版權](THIRD-PARTY.md)
+從 [0.10.0 完整原始碼](docs/SOURCE.md)建置時，在專案根目錄執行 `docker build -t web-finder:0.10.0 .`，然後進入 `deploy/self-hosted`，複製設定範本，按上述步驟準備目錄及啟動服務。

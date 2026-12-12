@@ -248,6 +248,13 @@ export class Directories {
   }
 }
 const noRows: FileRef[] = [];
+type DirectoryView = {
+  visit: { store: Directories; key: string };
+  revision: number;
+  rows: FileRef[];
+  error: string;
+  denied: boolean;
+};
 export function useDirectory(
   store: Directories,
   source: string,
@@ -255,37 +262,60 @@ export function useDirectory(
   revision: number,
 ) {
   const key = dirKey(source, path);
-  const [state, setState] = useState<{
-    key: string;
-    revision: number;
-    rows: FileRef[];
-    error: string;
-  }>({ key: "", revision: -1, rows: noRows, error: "" });
+  function enter(): DirectoryView {
+    return {
+      visit: { store, key },
+      revision: -1,
+      rows: source ? store.peek(source, path) ?? noRows : noRows,
+      error: "",
+      denied: false,
+    };
+  }
+  const [state, setState] = useState(enter);
+  let view = state;
+  if (view.visit.store !== store || view.visit.key !== key) {
+    view = enter();
+    setState(view);
+  }
+  const { visit } = view;
   useEffect(() => {
     if (!source) return;
     let current = true;
     store
       .read(source, path)
       .then((rows) => {
-        if (current) setState({ key, revision, rows, error: "" });
+        if (current)
+          setState((previous) =>
+            previous.visit === visit && previous.revision <= revision
+              ? { visit, revision, rows, error: "", denied: false }
+              : previous,
+          );
       })
       .catch((e) => {
-        if (current)
-          setState({ key, revision, rows: noRows, error: e.message });
+        const denied =
+          e instanceof APIError && [401, 403, 404].includes(e.status);
+        if (!current && !denied) return;
+        // A denial can arrive while a newer refresh of this visit is pending.
+        setState((previous) =>
+          previous.visit === visit && previous.revision <= revision
+            ? {
+                visit, revision, rows: noRows, error: e.message,
+                denied: denied || previous.denied,
+              }
+            : previous,
+        );
       });
     return () => {
       current = false;
     };
-  }, [store, source, path, key, revision]);
-  const current = state.key === key && state.revision === revision;
+  }, [store, source, path, visit, revision]);
+  const settled = view.revision === revision;
   return {
-    rows: !source
-      ? noRows
-      : current
-        ? state.rows
-        : store.peek(source, path) || noRows,
-    error: current ? state.error : "",
-    loading: !!source && !current && !store.peek(source, path),
+    rows: view.rows,
+    error: settled || view.denied ? view.error : "",
+    denied: view.denied,
+    refreshing: !!source && !settled,
+    loading: !!source && !settled && view.rows === noRows,
   };
 }
 export function validName(name: string) {

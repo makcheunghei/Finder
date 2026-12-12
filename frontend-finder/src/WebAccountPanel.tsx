@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AccountAvatarEditor } from "./AccountAvatar";
 import { MCPAccountPanel } from "./MCPAccountPanel";
-import { APIError, request, type User } from "./api";
+import { request, type User } from "./api";
 import {
   accounts,
   announceSession,
@@ -20,10 +20,12 @@ interface BrowserSessions {
 export function WebAccountPanel({
   user,
   onSessionChanged,
+  switchAccount,
   openMCP = false,
 }: {
   user: User;
   onSessionChanged: () => void | Promise<void>;
+  switchAccount: (username: string) => Promise<void>;
   openMCP?: boolean;
 }) {
   const [showMCP, setShowMCP] = useState(openMCP);
@@ -52,26 +54,9 @@ export function WebAccountPanel({
     openAccountLogin({ username, setup, changed: onSessionChanged });
   }
 
-  async function switchTo(username: string) {
-    if (!activeNames.has(username)) {
-      signIn(username);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      await request("auth/accounts/switch", {
-        method: "POST",
-        json: { username },
-      });
-      announceSession();
-      await onSessionChanged();
-    } catch (reason) {
-      if (reason instanceof APIError && reason.status === 401) signIn(username);
-      else setError("未能切換帳戶，請再試。");
-    } finally {
-      setBusy(false);
-    }
+  function switchTo(username: string) {
+    if (activeNames.has(username)) void switchAccount(username);
+    else signIn(username);
   }
 
   async function renew() {
@@ -146,7 +131,7 @@ export function WebAccountPanel({
         <button
           key={name}
           disabled={busy || !sessions}
-          onClick={() => void switchTo(name)}
+          onClick={() => switchTo(name)}
         >
           切換至 {name}
         </button>
